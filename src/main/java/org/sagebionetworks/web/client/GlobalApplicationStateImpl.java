@@ -51,6 +51,8 @@ public class GlobalApplicationStateImpl implements GlobalApplicationState {
     "org.sagebionetworks.web.client.recently-checked-synapse-version";
   public static final String DEFAULT_REFRESH_PLACE = "Home:0";
   private SynapsePlaceController placeController;
+  // eventName sent to /Portal/log for uncaught errors
+  public static final String UNCAUGHT_ERROR_EVENT = "swc.uncaught_error";
   private CookieProvider cookieProvider;
   private AppPlaceHistoryMapper appPlaceHistoryMapper;
   private StackConfigServiceAsync stackConfigService;
@@ -168,6 +170,7 @@ public class GlobalApplicationStateImpl implements GlobalApplicationState {
       if (!isIgnoredErrorMessage(e.getMessage())) {
         GWT.debugger();
         synapseJSNIUtils.consoleError(e);
+        synapseJSNIUtils.logClientError(UNCAUGHT_ERROR_EVENT, unwrap(e));
       } else {
         synapseJSNIUtils.consoleLog("Ignoring error: " + e.getMessage());
       }
