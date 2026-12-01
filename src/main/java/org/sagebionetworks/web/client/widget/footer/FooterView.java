@@ -25,4 +25,6 @@ public interface FooterView extends IsWidget {
   void open(String url);
 
   void refresh();
+
+  void setVisible(boolean visible);
 }
