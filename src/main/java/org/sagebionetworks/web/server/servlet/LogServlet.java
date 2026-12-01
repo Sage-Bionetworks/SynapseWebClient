@@ -43,13 +43,15 @@ public class LogServlet extends HttpServlet {
   public static final String CLIENT_LOG_NAME =
     "org.sagebionetworks.web.ClientLog";
 
-  // The event names SWC sends. Anything else is rejected, so clients can't add arbitrary events to the log
+  // The event names SWC and synapse-react-client send. Anything else is rejected, so clients can't add arbitrary
+  // events to the log
   static final Set<String> ALLOWED_EVENT_NAMES = Set.of(
     "swc.uncaught_error",
     "swc.upload_error",
     "swc.module_load.error",
     "swc.module_load.inspection",
-    "swc.module_load.recovery"
+    "swc.module_load.recovery",
+    "src.error_boundary"
   );
 
   private final transient Logger clientLog;

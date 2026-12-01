@@ -40,7 +40,7 @@ fields @message
 | filter @message like /\[org.sagebionetworks.web.ClientLog\]/
 | parse @message /"eventName":"(?<eventName>[^"]*)"/
 | parse @message /"exception.message":"(?<message>[^"]*)"/
-| filter eventName in ["swc.uncaught_error", "swc.upload_error"]
+| filter eventName in ["swc.uncaught_error", "swc.upload_error", "src.error_boundary"]
 | stats count(*) as n by eventName, message
 | sort n desc
 | limit 20
@@ -53,7 +53,7 @@ fields @message
 | filter @message like /\[org.sagebionetworks.web.ClientLog\]/
 | parse @message /"eventName":"(?<eventName>[^"]*)"/
 | parse @message /"url.template":"(?<page>[^"]*)"/
-| filter eventName = "swc.uncaught_error"
+| filter eventName in ["swc.uncaught_error", "src.error_boundary"]
 | stats count(*) as n by page
 | sort n desc
 ```
@@ -94,6 +94,7 @@ The `[^"]*` patterns stop at the first quote, so a value that contains an escape
 | `swc.uncaught_error`                                                              | GWT uncaught exception handler (`GlobalApplicationStateImpl`) |
 | `swc.upload_error`                                                                | Failed uploads (`Uploader`)                                   |
 | `swc.module_load.error`, `swc.module_load.inspection`, `swc.module_load.recovery` | Lazy-chunk load failures (`moduleLoadDiagnostics.js`)         |
+| `src.error_boundary`                                                              | SRC React error boundaries                                    |
 | `csp.violation`                                                                   | `CSPReportServlet`                                            |
 
 `/Portal/log` rejects any other `eventName` with a 400 (`LogServlet.ALLOWED_EVENT_NAMES`). The server sets `observedTimestamp`, `user_agent.original`, `client.address` and `client.timestamp`; `client.timestamp` is the time the browser reported, kept for reference only.
