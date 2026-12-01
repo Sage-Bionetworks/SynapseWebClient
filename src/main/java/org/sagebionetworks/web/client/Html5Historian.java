@@ -7,10 +7,12 @@ import com.google.gwt.event.shared.GwtEvent;
 import com.google.gwt.event.shared.HandlerRegistration;
 import com.google.gwt.event.shared.SimpleEventBus;
 import com.google.gwt.place.shared.PlaceHistoryHandler.Historian;
-import com.google.gwt.user.client.Window;
+import elemental2.dom.DomGlobal;
+import java.util.function.Consumer;
+import org.sagebionetworks.web.client.jsinterop.swcapp.SWCHistory;
 
 /**
- * An {@link Historian} using HTML5's {@code pushState} and {@code onpopstate}.
+ * An {@link Historian} on the app router's history (SRC {@code SWCApp}), which is the only listener for Back/Forward.
  */
 public class Html5Historian
   implements
@@ -18,10 +20,13 @@ public class Html5Historian
     // allows the use of ValueChangeEvent.fire()
     HasValueChangeHandlers<String> {
 
+  private static SWCHistory history;
+
   private final SimpleEventBus handlers = new SimpleEventBus();
 
-  public Html5Historian() {
-    initEvent();
+  /** Set once at startup, before any history token is read or written. */
+  public static void setHistory(SWCHistory appHistory) {
+    history = appHistory;
   }
 
   @Override
@@ -34,9 +39,24 @@ public class Html5Historian
       );
   }
 
+  /**
+   * Reports URL changes that GWT did not make (Back/Forward, React router navigation). A change within the same
+   * React feature is not a place change: it goes to {@code onSamePage} instead of the value change handlers.
+   */
+  public void listen(Consumer<String> onSamePage) {
+    history.listen((path, isNewOwner) -> {
+      String token = path.substring(1);
+      if (isNewOwner) {
+        ValueChangeEvent.fire(this, token);
+      } else {
+        onSamePage.accept(token);
+      }
+    });
+  }
+
   @Override
   public String getToken() {
-    return Window.Location.getPath().substring(1);
+    return history.getPath().substring(1);
   }
 
   @Override
@@ -44,9 +64,9 @@ public class Html5Historian
     if (getToken().equals(token)) { // not sure if this is needed, but just in case
       return;
     }
-    pushState("/" + token);
+    history.push("/" + token);
     if (issueEvent) {
-      ValueChangeEvent.fire(this, getToken());
+      ValueChangeEvent.fire(this, token);
     }
   }
 
@@ -54,37 +74,19 @@ public class Html5Historian
     if (getToken().equals(token)) { // not sure if this is needed, but just in case
       return;
     }
-    replaceState("/" + token);
+    history.replace("/" + token);
     if (issueEvent) {
-      ValueChangeEvent.fire(this, getToken());
+      ValueChangeEvent.fire(this, token);
     }
+  }
+
+  /** Adds a history entry for the current page with a new fragment (e.g. a table query). */
+  public void pushHash(String hash) {
+    history.push(history.getPath() + DomGlobal.location.search + hash);
   }
 
   @Override
   public void fireEvent(GwtEvent<?> event) {
     this.handlers.fireEvent(event);
   }
-
-  private native void initEvent() /*-{
-    var that = this;
-    var oldHandler = $wnd.onpopstate;
-    $wnd.onpopstate = $entry(function(e) {
-      that.@org.sagebionetworks.web.client.Html5Historian::onPopState()();
-      if (oldHandler) {
-        oldHandler();
-      }
-    });
-  }-*/;
-
-  private void onPopState() {
-    ValueChangeEvent.fire(this, getToken());
-  }
-
-  private native void pushState(String url) /*-{
-    $wnd.history.pushState(null, $doc.title, url);
-  }-*/;
-
-  private native void replaceState(String url) /*-{
-      $wnd.history.replaceState(null, $doc.title, url);
-  }-*/;
 }

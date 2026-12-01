@@ -689,13 +689,9 @@ public class SynapseJSNIUtilsImpl implements SynapseJSNIUtils {
 	}-*/;
 
   @Override
-  public String setHash(String hash) {
-    return _setHash(hash);
+  public void pushHash(String hash) {
+    html5Historian.pushHash(hash);
   }
-
-  private static final native String _setHash(String hash) /*-{
-      $wnd.history.pushState('', '', hash)
-    }-*/;
 
   @Override
   public String getHash() {

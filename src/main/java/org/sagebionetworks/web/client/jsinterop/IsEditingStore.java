@@ -4,6 +4,7 @@ import jsinterop.annotations.JsFunction;
 import jsinterop.annotations.JsOverlay;
 import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
+import org.sagebionetworks.web.client.GlobalApplicationState;
 import org.sagebionetworks.web.client.jsinterop.util.JsConsumer;
 import org.sagebionetworks.web.client.jsinterop.util.JsRunnable;
 import org.sagebionetworks.web.client.jsinterop.util.JsSupplier;
@@ -34,5 +35,20 @@ public class IsEditingStore {
     props.getSnapshot = getSnapshot;
     props.setIsEditing = setIsEditing;
     return props;
+  }
+
+  /** The store for SWC's editing state. */
+  @JsOverlay
+  public static IsEditingStore of(GlobalApplicationState appState) {
+    return create(
+      callback -> {
+        Runnable unsubscribe = appState.subscribeToIsEditingChange(
+          callback::run
+        );
+        return unsubscribe::run;
+      },
+      appState::isEditing,
+      appState::setIsEditing
+    );
   }
 }

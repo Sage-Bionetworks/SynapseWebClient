@@ -17,10 +17,10 @@ import org.sagebionetworks.web.client.jsinterop.React;
 import org.sagebionetworks.web.client.jsinterop.ReactComponentProps;
 import org.sagebionetworks.web.client.jsinterop.ReactComponentType;
 import org.sagebionetworks.web.client.jsinterop.ReactDOM;
-import org.sagebionetworks.web.client.jsinterop.ReactDOMClient;
 import org.sagebionetworks.web.client.jsinterop.ReactDOMRoot;
 import org.sagebionetworks.web.client.jsinterop.ReactElement;
 import org.sagebionetworks.web.client.jsinterop.ReactRefCallback;
+import org.sagebionetworks.web.client.jsinterop.swcapp.SWCApp;
 
 /**
  * Abstract widget that manages the lifecycle of a {@link React} component tree mounted with {@link ReactDOM}.
@@ -94,7 +94,7 @@ public abstract class ReactComponentV2<
 
   private void createRoot() {
     if (root == null) {
-      root = ReactDOMClient.createRoot(this.getElement());
+      root = SWCApp.createPortalRoot(this.getElement());
     }
   }
 

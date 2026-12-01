@@ -381,7 +381,7 @@ public class DatasetsTabTest {
     Synapse place = getNewPlace(datasetName);
     assertEquals(EntityArea.DATASETS, place.getArea());
     assertNull(place.getAreaToken());
-    verify(mockJsniUtils, never()).setHash(anyString());
+    verify(mockJsniUtils, never()).pushHash(anyString());
   }
 
   @Test
@@ -419,7 +419,7 @@ public class DatasetsTabTest {
     assertEquals(EntityArea.DATASETS, place.getArea());
     assertNull(place.getAreaToken());
     assertEquals(newVersion, place.getVersionNumber());
-    verify(mockJsniUtils, never()).setHash(anyString());
+    verify(mockJsniUtils, never()).pushHash(anyString());
   }
 
   @Test
@@ -439,7 +439,7 @@ public class DatasetsTabTest {
     Synapse place = (Synapse) placeCaptor.getValue();
     assertEquals(EntityArea.DATASETS, place.getArea());
     assertNull(place.getAreaToken());
-    verify(mockJsniUtils, never()).setHash(anyString());
+    verify(mockJsniUtils, never()).pushHash(anyString());
     assertNull(place.getVersionNumber());
     assertEquals("syn837874873843", place.getEntityId());
   }
@@ -467,7 +467,7 @@ public class DatasetsTabTest {
 
     Synapse place = getNewPlace(datasetName);
     assertEquals(EntityArea.DATASETS, place.getArea());
-    verify(mockJsniUtils).setHash(stringCaptor.capture());
+    verify(mockJsniUtils).pushHash(stringCaptor.capture());
     assertTrue(stringCaptor.getValue().contains(encodedToken));
   }
 

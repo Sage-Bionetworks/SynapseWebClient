@@ -455,7 +455,7 @@ public class TablesTabTest {
 
     Synapse place = getNewPlace(tableName);
     assertEquals(EntityArea.TABLES, place.getArea());
-    verify(mockJsniUtils, never()).setHash(anyString());
+    verify(mockJsniUtils, never()).pushHash(anyString());
     assertNull(place.getAreaToken());
   }
 
@@ -496,7 +496,7 @@ public class TablesTabTest {
     verify(mockPlaceChanger).goTo(placeCaptor.capture());
     Synapse place = (Synapse) placeCaptor.getValue();
     assertEquals(EntityArea.TABLES, place.getArea());
-    verify(mockJsniUtils, never()).setHash(anyString());
+    verify(mockJsniUtils, never()).pushHash(anyString());
     assertNull(place.getAreaToken());
     assertEquals(newVersion, place.getVersionNumber());
   }
@@ -517,7 +517,7 @@ public class TablesTabTest {
     verify(mockPlaceChanger).goTo(placeCaptor.capture());
     Synapse place = (Synapse) placeCaptor.getValue();
     assertEquals(EntityArea.TABLES, place.getArea());
-    verify(mockJsniUtils, never()).setHash(anyString());
+    verify(mockJsniUtils, never()).pushHash(anyString());
     assertNull(place.getAreaToken());
     assertNull(place.getVersionNumber());
     assertEquals("syn837874873843", place.getEntityId());
@@ -546,7 +546,7 @@ public class TablesTabTest {
 
     Synapse place = getNewPlace(tableName);
     assertEquals(EntityArea.TABLES, place.getArea());
-    verify(mockJsniUtils).setHash(stringCaptor.capture());
+    verify(mockJsniUtils).pushHash(stringCaptor.capture());
     assertTrue(stringCaptor.getValue().contains(encodedToken));
   }
 
@@ -567,7 +567,7 @@ public class TablesTabTest {
     when(mockTab.isTabPaneVisible()).thenReturn(true);
     tab.onQueryChange(query);
 
-    verify(mockJsniUtils, never()).setHash(anyString());
+    verify(mockJsniUtils, never()).pushHash(anyString());
   }
 
   @Test

@@ -273,7 +273,7 @@ public abstract class AbstractTablesTab
         !newQuery.equals(defaultQuery) &&
         !hash.equals(jsniUtils.getHash())
       ) {
-        jsniUtils.setHash(hash);
+        jsniUtils.pushHash(hash);
       }
       updateVersionAndAreaToken(synId, versionNumber, areaToken);
       tab.showTab(true);

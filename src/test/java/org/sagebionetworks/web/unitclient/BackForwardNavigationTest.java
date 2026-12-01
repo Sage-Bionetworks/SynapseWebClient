@@ -75,13 +75,7 @@ public class BackForwardNavigationTest {
     history = new FakeBrowserHistory();
     mockDelegate = mock(PlaceController.Delegate.class);
     AppPlaceHistoryMapper historyMapper = new FakeHistoryMapper();
-    placeController =
-      new SynapsePlaceController(
-        eventBus,
-        mockDelegate,
-        historyMapper,
-        history
-      );
+    placeController = new SynapsePlaceController(eventBus, mockDelegate);
 
     GWTWrapper mockGWT = mock(GWTWrapper.class);
     when(mockGWT.getCurrentHistoryToken())
@@ -265,76 +259,6 @@ public class BackForwardNavigationTest {
   }
 
   @Test
-  public void testBackFromPushedUrlCancelledByUnsavedChanges() {
-    load("Synapse:syn123/wiki/1");
-    globalApplicationState.pushCurrentPlace(FILES);
-    mayStopWarning = "unsaved changes";
-    when(mockDelegate.confirm(mayStopWarning)).thenReturn(false);
-
-    history.back();
-
-    assertEquals(Arrays.asList(), shownPlaces);
-    assertEquals(FILES, placeController.getWhere());
-    // the pushed URL of the view that is still shown is put back
-    assertEquals("Synapse:syn123/files/", history.getToken());
-    assertEquals(
-      Arrays.asList("Synapse:syn123/wiki/1", "Synapse:syn123/files/"),
-      history.entries
-    );
-  }
-
-  @Test
-  public void testForwardCancelledByUnsavedChanges() {
-    load("Synapse:syn123/wiki/1");
-    globalApplicationState.pushCurrentPlace(FILES);
-    history.back();
-    shownPlaces.clear();
-    mayStopWarning = "unsaved changes";
-    when(mockDelegate.confirm(mayStopWarning)).thenReturn(false);
-
-    history.forward();
-
-    assertEquals(Arrays.asList(), shownPlaces);
-    assertEquals(WIKI, placeController.getWhere());
-    // the URL is the shown page's again; this adds a history entry after the one Forward went to
-    assertEquals("Synapse:syn123/wiki/1", history.getToken());
-    assertEquals(
-      Arrays.asList(
-        "Synapse:syn123/wiki/1",
-        "Synapse:syn123/files/",
-        "Synapse:syn123/wiki/1"
-      ),
-      history.entries
-    );
-  }
-
-  @Test
-  public void testBackCancelledByUnsavedChanges() {
-    load("Synapse:syn123/wiki/1");
-    globalApplicationState.getPlaceChanger().goTo(OTHER_ENTITY);
-    mayStopWarning = "unsaved changes";
-    when(mockDelegate.confirm(mayStopWarning)).thenReturn(false);
-    shownPlaces.clear();
-
-    history.back();
-
-    assertEquals(Arrays.asList(), shownPlaces);
-    assertEquals(OTHER_ENTITY, placeController.getWhere());
-    // the URL is the page's again, and Back still goes to the previous page
-    assertEquals("Synapse:syn456", history.getToken());
-    assertEquals(
-      Arrays.asList("Synapse:syn123/wiki/1", "Synapse:syn456"),
-      history.entries
-    );
-
-    when(mockDelegate.confirm(mayStopWarning)).thenReturn(true);
-    history.back();
-
-    assertEquals(Arrays.asList(WIKI), shownPlaces);
-    assertEquals("Synapse:syn123/wiki/1", history.getToken());
-  }
-
-  @Test
   public void testGoToCancelledByUnsavedChanges() {
     load("Synapse:syn123/wiki/1");
     mayStopWarning = "unsaved changes";
@@ -440,7 +364,8 @@ public class BackForwardNavigationTest {
 
   /**
    * A browser's session history: pushing drops the entries after the current one, and Back/Forward move through the
-   * entries and fire popstate, as {@link org.sagebionetworks.web.client.Html5Historian} does.
+   * entries and report each URL as a place change, as {@link org.sagebionetworks.web.client.Html5Historian} does for
+   * URLs GWT shows (the app router has already asked about unsaved changes).
    */
   static class FakeBrowserHistory
     implements PlaceHistoryHandler.Historian, HasValueChangeHandlers<String> {

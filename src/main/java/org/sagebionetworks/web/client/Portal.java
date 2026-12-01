@@ -9,7 +9,10 @@ import com.google.gwt.activity.shared.ActivityManager;
 import com.google.gwt.core.client.EntryPoint;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.RunAsyncCallback;
+import com.google.gwt.dom.client.Document;
+import com.google.gwt.dom.client.Element;
 import com.google.gwt.event.shared.EventBus;
+import com.google.gwt.place.shared.Place;
 import com.google.gwt.place.shared.PlaceController;
 import com.google.gwt.place.shared.PlaceHistoryHandler;
 import com.google.gwt.user.client.History;
@@ -19,7 +22,10 @@ import com.google.gwt.user.client.ui.RootPanel;
 import com.google.gwt.user.client.ui.SimplePanel;
 import java.util.HashMap;
 import org.sagebionetworks.schema.adapter.JSONObjectAdapter;
+import org.sagebionetworks.web.client.jsinterop.IsEditingStore;
 import org.sagebionetworks.web.client.jsinterop.SynapseSessionManagerJs;
+import org.sagebionetworks.web.client.jsinterop.swcapp.SWCApp;
+import org.sagebionetworks.web.client.jsinterop.swcapp.SWCAppOptions;
 import org.sagebionetworks.web.client.mvp.AppActivityMapper;
 import org.sagebionetworks.web.client.mvp.AppPlaceHistoryMapper;
 import org.sagebionetworks.web.client.utils.Callback;
@@ -115,13 +121,29 @@ public class Portal implements EntryPoint {
                         AppPlaceHistoryMapper historyMapper = GWT.create(
                           AppPlaceHistoryMapper.class
                         );
+                        Element appRootContainer = Document
+                          .get()
+                          .createDivElement();
+                        Document.get().getBody().appendChild(appRootContainer);
+                        GlobalApplicationState appState =
+                          ginjector.getGlobalApplicationState();
+                        Html5Historian.setHistory(
+                          SWCApp.startSWCApp(
+                            appRootContainer,
+                            SWCAppOptions.create(
+                              IsEditingStore.of(appState),
+                              () ->
+                                Window.confirm(
+                                  DisplayConstants.NAVIGATE_AWAY_CONFIRMATION_MESSAGE
+                                )
+                            )
+                          )
+                        );
                         Html5Historian historian = new Html5Historian();
                         SynapsePlaceController placeController =
                           new SynapsePlaceController(
                             eventBus,
-                            GWT.create(PlaceController.DefaultDelegate.class),
-                            historyMapper,
-                            historian
+                            GWT.create(PlaceController.DefaultDelegate.class)
                           );
 
                         // Start ActivityManager for the main widget with our ActivityMapper
@@ -141,6 +163,12 @@ public class Portal implements EntryPoint {
                         appWidget.addStyleName("rootPanel");
 
                         // Start PlaceHistoryHandler with our PlaceHistoryMapper
+                        historian.listen(token -> {
+                          Place place = historyMapper.getPlace(token);
+                          if (place != null) {
+                            placeController.setWhere(place);
+                          }
+                        });
                         final PlaceHistoryHandler historyHandler =
                           new PlaceHistoryHandler(historyMapper, historian);
                         historyHandler.register(

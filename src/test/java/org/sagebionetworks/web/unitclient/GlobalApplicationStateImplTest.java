@@ -28,6 +28,7 @@ import java.util.Date;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.function.Predicate;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
@@ -615,6 +616,40 @@ public class GlobalApplicationStateImplTest {
 
     assertTrue(isHandled);
     verify(mockPlaceController).goTo(mockSynapsePlace);
+  }
+
+  @SuppressWarnings("unchecked")
+  @Test
+  public void testInitRoutesUnhandledRelativeLinksToPlaces() {
+    when(mockPlaceController.getWhere()).thenReturn(mock(Home.class));
+    Synapse mockSynapsePlace = mock(Synapse.class);
+    when(mockAppPlaceHistoryMapper.getPlace("Synapse:syn123"))
+      .thenReturn(mockSynapsePlace);
+    globalApplicationState.init(mockCallback);
+    ArgumentCaptor<Predicate<String>> captor = ArgumentCaptor.forClass(
+      Predicate.class
+    );
+    verify(mockView).addUnhandledLinkClickHandler(captor.capture());
+
+    assertTrue(captor.getValue().test("/Synapse:syn123"));
+    verify(mockPlaceController).goTo(mockSynapsePlace);
+    assertFalse(captor.getValue().test("https://www.synapse.org/notaplace"));
+  }
+
+  @SuppressWarnings("unchecked")
+  @Test
+  public void testInitLeavesLinkClickToBrowserWhenPlaceLookupFails() {
+    when(mockPlaceController.getWhere()).thenReturn(mock(Home.class));
+    when(mockAppPlaceHistoryMapper.getPlace(anyString()))
+      .thenThrow(new RuntimeException("bad token"));
+    globalApplicationState.init(mockCallback);
+    ArgumentCaptor<Predicate<String>> captor = ArgumentCaptor.forClass(
+      Predicate.class
+    );
+    verify(mockView).addUnhandledLinkClickHandler(captor.capture());
+
+    assertFalse(captor.getValue().test("/Synapse:syn123"));
+    verify(mockSynapseJSNIUtils).consoleError("bad token");
   }
 
   @Test

@@ -33,10 +33,10 @@ import org.sagebionetworks.web.client.cache.ClientCache;
 import org.sagebionetworks.web.client.cache.SessionStorage;
 import org.sagebionetworks.web.client.cookie.CookieProvider;
 import org.sagebionetworks.web.client.jsinterop.React;
-import org.sagebionetworks.web.client.jsinterop.ReactDOMClient;
 import org.sagebionetworks.web.client.jsinterop.ReactElement;
 import org.sagebionetworks.web.client.jsinterop.SRC;
 import org.sagebionetworks.web.client.jsinterop.context.ContextUtils;
+import org.sagebionetworks.web.client.jsinterop.swcapp.SWCApp;
 import org.sagebionetworks.web.client.mvp.AppActivityMapper;
 import org.sagebionetworks.web.client.mvp.AppPlaceHistoryMapper;
 import org.sagebionetworks.web.client.place.LoginPlace;
@@ -537,7 +537,7 @@ public class GlobalApplicationStateImpl implements GlobalApplicationState {
         SRC.SynapseComponents.SynapseToastContainer,
         null
       );
-      ReactDOMClient.createRoot(toastContainer).render(component);
+      SWCApp.createPortalRoot(toastContainer).render(component);
     }
   }
 
@@ -683,17 +683,6 @@ public class GlobalApplicationStateImpl implements GlobalApplicationState {
             try {
               if (isSRCSignInClass) {
                 gotoLoginPage();
-              } else {
-                if (targetElement.hasAttribute("href")) {
-                  String href = targetElement.getAttribute("href");
-                  String target = targetElement.getAttribute("target");
-                  if (target == null || target.equals("_self")) {
-                    boolean handled = handleRelativePathClick(href);
-                    if (handled) {
-                      event.cancel();
-                    }
-                  }
-                }
               }
             } catch (Exception e) {
               synapseJSNIUtils.consoleError(e.getMessage());
@@ -702,6 +691,14 @@ public class GlobalApplicationStateImpl implements GlobalApplicationState {
         }
       }
     );
+    view.addUnhandledLinkClickHandler(href -> {
+      try {
+        return handleRelativePathClick(href);
+      } catch (Exception e) {
+        synapseJSNIUtils.consoleError(e.getMessage());
+        return false;
+      }
+    });
     String showInUTC = cookieProvider.getCookie(SHOW_DATETIME_IN_UTC);
     if (showInUTC != null) {
       setShowUTCTime(Boolean.parseBoolean(showInUTC));

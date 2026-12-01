@@ -5,6 +5,9 @@ import com.google.gwt.user.client.Event.NativePreviewHandler;
 import com.google.gwt.user.client.History;
 import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.Window;
+import elemental2.dom.DomGlobal;
+import elemental2.dom.Element;
+import java.util.function.Predicate;
 import javax.inject.Inject;
 import org.gwtbootstrap3.extras.bootbox.client.Bootbox;
 import org.gwtbootstrap3.extras.bootbox.client.options.DialogOptions;
@@ -81,5 +84,44 @@ public class GlobalApplicationStateViewImpl
   @Override
   public void addNativePreviewHandler(NativePreviewHandler handler) {
     Event.addNativePreviewHandler(handler);
+  }
+
+  @Override
+  public void addUnhandledLinkClickHandler(Predicate<String> handler) {
+    // On window in the bubble phase, so React has already seen the click: a React Router <Link> prevents the default
+    // action, and its router navigates instead.
+    DomGlobal.window.addEventListener(
+      "click",
+      e -> {
+        Element target = (Element) e.target;
+        String href = target == null ? null : target.getAttribute("href");
+        String linkTarget = target == null
+          ? null
+          : target.getAttribute("target");
+        String hrefToHandle = hrefToHandle(
+          e.defaultPrevented,
+          href,
+          linkTarget
+        );
+        if (hrefToHandle != null && handler.test(hrefToHandle)) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      },
+      false
+    );
+  }
+
+  /**
+   * The href of a clicked link that GWT should handle: one that nothing else handled and that opens in this window.
+   * Null otherwise.
+   */
+  public static String hrefToHandle(
+    boolean defaultPrevented,
+    String href,
+    String linkTarget
+  ) {
+    boolean isSameWindow = linkTarget == null || linkTarget.equals("_self");
+    return !defaultPrevented && href != null && isSameWindow ? href : null;
   }
 }

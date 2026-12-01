@@ -127,7 +127,7 @@ public interface SynapseJSNIUtils {
 
   long getLastModified(JavaScriptObject blob);
 
-  String setHash(String hash);
+  void pushHash(String hash);
 
   String getHash();
 }

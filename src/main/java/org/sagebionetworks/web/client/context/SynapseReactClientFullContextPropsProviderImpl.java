@@ -47,15 +47,7 @@ public class SynapseReactClientFullContextPropsProviderImpl
         oneSageUtils.getAppIdForOneSage()
       ),
       queryClientProvider.getQueryClient(),
-      IsEditingStore.create(
-        callback -> {
-          Runnable unsubscribe =
-            globalApplicationState.subscribeToIsEditingChange(callback::run);
-          return unsubscribe::run;
-        },
-        globalApplicationState::isEditing,
-        globalApplicationState::setIsEditing
-      ),
+      IsEditingStore.of(globalApplicationState),
       ApplicationSessionContextJsObject.create(
         authController.getCurrentUserAccessToken(),
         authController.getCurrentUserRealmId(),
