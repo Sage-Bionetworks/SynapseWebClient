@@ -138,6 +138,12 @@ public interface GlobalApplicationState {
    */
   void back();
 
+  /**
+   * Navigates to a path on behalf of SRC's router. A push is a place change, so the current page is asked whether it
+   * may stop (unsaved changes). A replace only rewrites the URL.
+   */
+  void navigateFromReact(String path, boolean replace);
+
   boolean isShowingVersionAlert();
 
   boolean handleRelativePathClick(String href);

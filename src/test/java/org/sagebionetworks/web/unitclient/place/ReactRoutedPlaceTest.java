@@ -1,0 +1,94 @@
+package org.sagebionetworks.web.unitclient.place;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+import org.sagebionetworks.web.client.place.CuratorDashboardPlace;
+import org.sagebionetworks.web.client.place.DataAccessManagementPlace;
+import org.sagebionetworks.web.client.place.ReactRoutedPlace;
+import org.sagebionetworks.web.client.place.Synapse;
+import org.sagebionetworks.web.client.place.Synapse.EntityArea;
+import org.sagebionetworks.web.client.place.UserAccessRequestHistoryPlace;
+
+public class ReactRoutedPlaceTest {
+
+  @Test
+  public void testPagesOfTheSameFeature() {
+    assertTrue(
+      ReactRoutedPlace.isSameReactFeature(
+        new DataAccessManagementPlace("default/FormTemplates"),
+        new DataAccessManagementPlace("default/Submissions/12")
+      )
+    );
+    assertTrue(
+      ReactRoutedPlace.isSameReactFeature(
+        new UserAccessRequestHistoryPlace("default"),
+        new UserAccessRequestHistoryPlace("default/submissions/84")
+      )
+    );
+    assertTrue(
+      ReactRoutedPlace.isSameReactFeature(
+        new CuratorDashboardPlace("0"),
+        new CuratorDashboardPlace("0/edit/1002")
+      )
+    );
+  }
+
+  @Test
+  public void testDifferentFeatures() {
+    assertFalse(
+      ReactRoutedPlace.isSameReactFeature(
+        new DataAccessManagementPlace("default"),
+        new UserAccessRequestHistoryPlace("default")
+      )
+    );
+    assertFalse(
+      ReactRoutedPlace.isSameReactFeature(
+        new DataAccessManagementPlace("default"),
+        null
+      )
+    );
+  }
+
+  @Test
+  public void testMetadataTabOfTheSameEntity() {
+    assertTrue(
+      ReactRoutedPlace.isSameReactFeature(
+        new Synapse("syn123", null, EntityArea.METADATA, ""),
+        new Synapse("syn123", null, EntityArea.METADATA, "create")
+      )
+    );
+    assertFalse(
+      ReactRoutedPlace.isSameReactFeature(
+        new Synapse("syn123", null, EntityArea.METADATA, ""),
+        new Synapse("syn456", null, EntityArea.METADATA, "")
+      )
+    );
+  }
+
+  @Test
+  public void testOtherEntityTabsAreNotRoutedFeatures() {
+    assertNull(
+      new Synapse("syn123", null, EntityArea.FILES, "").getReactFeatureRoot()
+    );
+    assertFalse(
+      ReactRoutedPlace.isSameReactFeature(
+        new Synapse("syn123", null, EntityArea.FILES, ""),
+        new Synapse("syn123", null, EntityArea.FILES, "")
+      )
+    );
+  }
+
+  @Test
+  public void testFirstSegment() {
+    assertEquals("default", ReactRoutedPlace.firstSegment("default"));
+    assertEquals(
+      "default",
+      ReactRoutedPlace.firstSegment("default/FormTemplates/1")
+    );
+    assertNull(ReactRoutedPlace.firstSegment(null));
+  }
+}

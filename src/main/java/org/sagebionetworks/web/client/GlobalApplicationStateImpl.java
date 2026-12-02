@@ -656,6 +656,7 @@ public class GlobalApplicationStateImpl implements GlobalApplicationState {
   @Override
   public void init(final Callback finalCallback) {
     view.initGlobalViewProperties();
+    view.exportReactNavigator(this);
 
     // SRC endpoints are already initialized by Portal.java before this is called.
 
@@ -746,6 +747,21 @@ public class GlobalApplicationStateImpl implements GlobalApplicationState {
       }
     }
     return false;
+  }
+
+  @Override
+  public void navigateFromReact(String path, boolean replace) {
+    String placeToken = StringUtils.getGWTPlaceTokenFromURL(path);
+    Place place = placeToken == null
+      ? null
+      : getAppPlaceHistoryMapper().getPlace(placeToken);
+    if (place == null) {
+      gwt.assignThisWindowWith(path);
+    } else if (replace) {
+      replaceCurrentPlace(place);
+    } else {
+      getPlaceChanger().goTo(place);
+    }
   }
 
   @Override
