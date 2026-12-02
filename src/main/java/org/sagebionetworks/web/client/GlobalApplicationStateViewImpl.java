@@ -63,6 +63,16 @@ public class GlobalApplicationStateViewImpl
 		}
 	}-*/;
 
+  @Override
+  public native void exportReactNavigator(
+    GlobalApplicationState globalApplicationState
+  ) /*-{
+		$wnd.SWC = $wnd.SWC || {};
+		$wnd.SWC.navigate = $entry(function(path, replace) {
+			globalApplicationState.@org.sagebionetworks.web.client.GlobalApplicationState::navigateFromReact(Ljava/lang/String;Z)(path, !!replace);
+		});
+	}-*/;
+
   public void loadNewVersion() {
     // reload, after a (30 minute) delay
     Timer timer = new Timer() {

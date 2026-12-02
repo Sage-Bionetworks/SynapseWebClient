@@ -4,12 +4,19 @@ import com.google.gwt.place.shared.Place;
 import com.google.gwt.place.shared.PlaceTokenizer;
 import com.google.gwt.place.shared.Prefix;
 
-public class UserAccessRequestHistoryPlace extends Place {
+public class UserAccessRequestHistoryPlace
+  extends Place
+  implements ReactRoutedPlace {
 
   String token;
 
   public UserAccessRequestHistoryPlace(String token) {
     this.token = token;
+  }
+
+  @Override
+  public String getReactFeatureRoot() {
+    return ReactRoutedPlace.firstSegment(token);
   }
 
   public String toToken() {

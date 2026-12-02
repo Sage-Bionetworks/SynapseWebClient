@@ -410,7 +410,59 @@ public class GlobalApplicationStateImplTest {
     globalApplicationState.init(mockCallback);
 
     verify(mockView).initGlobalViewProperties();
+    verify(mockView).exportReactNavigator(globalApplicationState);
     verify(mockCallback).invoke();
+  }
+
+  @Test
+  public void testNavigateFromReactPushIsAPlaceChange() {
+    when(mockPlaceController.getWhere()).thenReturn(mock(Home.class));
+    Place dashboardPlace = mock(Place.class);
+    when(
+      mockAppPlaceHistoryMapper.getPlace(
+        "DataAccessManagement:default/Submissions"
+      )
+    )
+      .thenReturn(dashboardPlace);
+
+    globalApplicationState.navigateFromReact(
+      "/DataAccessManagement:default/Submissions",
+      false
+    );
+
+    verify(mockPlaceController).goTo(dashboardPlace);
+    verify(mockGWT, never()).replaceItem(anyString(), anyBoolean());
+  }
+
+  @Test
+  public void testNavigateFromReactReplaceOnlyRewritesTheUrl() {
+    Place dashboardPlace = mock(Place.class);
+    when(
+      mockAppPlaceHistoryMapper.getPlace(
+        "DataAccessManagement:default/Submissions"
+      )
+    )
+      .thenReturn(dashboardPlace);
+    when(mockAppPlaceHistoryMapper.getToken(dashboardPlace))
+      .thenReturn("DataAccessManagement:default/Submissions");
+
+    globalApplicationState.navigateFromReact(
+      "/DataAccessManagement:default/Submissions",
+      true
+    );
+
+    verify(mockGWT)
+      .replaceItem("DataAccessManagement:default/Submissions", false);
+    verify(mockPlaceController).setWhere(dashboardPlace);
+    verify(mockPlaceController, never()).goTo(any(Place.class));
+  }
+
+  @Test
+  public void testNavigateFromReactLoadsPathsThatAreNotPlaces() {
+    globalApplicationState.navigateFromReact("/not-a-place", false);
+
+    verify(mockGWT).assignThisWindowWith("/not-a-place");
+    verify(mockPlaceController, never()).goTo(any(Place.class));
   }
 
   @Test

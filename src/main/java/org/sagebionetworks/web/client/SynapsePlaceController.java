@@ -29,6 +29,7 @@ public class SynapsePlaceController extends PlaceController {
   private final PlaceHistoryMapper historyMapper;
   private final Historian historian;
   private Place where = Place.NOWHERE;
+  private Place placeBeforeChange = Place.NOWHERE;
 
   public SynapsePlaceController(
     EventBus eventBus,
@@ -54,7 +55,10 @@ public class SynapsePlaceController extends PlaceController {
     // handlers of a place change see the new place.
     eventBus.addHandler(
       PlaceChangeEvent.TYPE,
-      event -> where = event.getNewPlace()
+      event -> {
+        placeBeforeChange = where;
+        where = event.getNewPlace();
+      }
     );
   }
 
@@ -66,6 +70,11 @@ public class SynapsePlaceController extends PlaceController {
   /**
    * Records the place for a URL that the current page pushed or replaced to show another of its views.
    */
+  /** While a place change is handled, the place that was shown before it. */
+  public Place getPlaceBeforeChange() {
+    return placeBeforeChange;
+  }
+
   public void setWhere(Place place) {
     where = place;
   }
