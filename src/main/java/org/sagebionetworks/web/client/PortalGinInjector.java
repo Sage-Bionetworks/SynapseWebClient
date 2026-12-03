@@ -25,6 +25,7 @@ import org.sagebionetworks.web.client.presenter.DataAccessApprovalTokenPresenter
 import org.sagebionetworks.web.client.presenter.DataAccessManagementPresenter;
 import org.sagebionetworks.web.client.presenter.DataCatalogPagePresenter;
 import org.sagebionetworks.web.client.presenter.DownloadCartPresenter;
+import org.sagebionetworks.web.client.presenter.RequestListPresenter;
 import org.sagebionetworks.web.client.presenter.EmailInvitationPresenter;
 import org.sagebionetworks.web.client.presenter.EntityPresenter;
 import org.sagebionetworks.web.client.presenter.ErrorPresenter;
@@ -342,6 +343,8 @@ public interface PortalGinInjector {
   ErrorPresenter getErrorPresenter();
 
   DownloadCartPresenter getDownloadCartPresenter();
+
+  RequestListPresenter getRequestListPresenter();
 
   DataCatalogPagePresenter getDataCatalogPagePresenter();
 

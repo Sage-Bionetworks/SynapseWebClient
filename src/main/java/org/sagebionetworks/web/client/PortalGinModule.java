@@ -67,6 +67,8 @@ import org.sagebionetworks.web.client.view.DivView;
 import org.sagebionetworks.web.client.view.DivViewImpl;
 import org.sagebionetworks.web.client.view.DownloadCartPageView;
 import org.sagebionetworks.web.client.view.DownloadCartPageViewImpl;
+import org.sagebionetworks.web.client.view.RequestListPageView;
+import org.sagebionetworks.web.client.view.RequestListPageViewImpl;
 import org.sagebionetworks.web.client.view.EmailInvitationView;
 import org.sagebionetworks.web.client.view.EmailInvitationViewImpl;
 import org.sagebionetworks.web.client.view.EntityView;
@@ -1779,6 +1781,11 @@ public abstract class PortalGinModule {
   @Binds
   abstract DownloadCartPageView bindDownloadCartPageView(
     DownloadCartPageViewImpl impl
+  );
+
+  @Binds
+  abstract RequestListPageView bindRequestListPageView(
+    RequestListPageViewImpl impl
   );
 
   @Binds

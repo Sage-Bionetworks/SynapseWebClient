@@ -714,6 +714,7 @@ public class EntityActionControllerImpl
     configureFullTextSearch();
     configureReportViolation();
     configureGridActions();
+    configureAddToRequestList();
 
     // These configuration methods are asynchronous
     FluentFuture fileDownloadFuture = configureFileDownload();
@@ -740,6 +741,50 @@ public class EntityActionControllerImpl
           },
           directExecutor()
         )
+    );
+  }
+
+  private void configureAddToRequestList() {
+    // Anything that can carry an access restriction can be collected: files, folders, projects
+    // and every table-like entity (tables, views, datasets).
+    boolean supported =
+      entity instanceof FileEntity ||
+      entity instanceof Folder ||
+      entity instanceof Project ||
+      entity instanceof Table;
+    actionMenu.setActionVisible(Action.ADD_TO_REQUEST_LIST, supported);
+    if (!supported) {
+      return;
+    }
+    actionMenu.setActionListener(
+      Action.ADD_TO_REQUEST_LIST,
+      (action, e) -> {
+        if (!authenticationController.isLoggedIn()) {
+          view.showErrorMessage(
+            "You will need to sign in to add an item to the Request List."
+          );
+          getGlobalApplicationState()
+            .getPlaceChanger()
+            .goTo(new LoginPlace(LoginPlace.LOGIN_TOKEN));
+          return;
+        }
+        boolean added = RequestListStorage.add(
+          authenticationController.getCurrentUserPrincipalId(),
+          entity.getId(),
+          entity.getName(),
+          entity.getConcreteType()
+        );
+        popupUtils.showInfo(
+          entity.getName() +
+          (
+            added
+              ? " has been added to your Request List."
+              : " is already in your Request List."
+          ),
+          "/RequestList:0",
+          "view request list"
+        );
+      }
     );
   }
 

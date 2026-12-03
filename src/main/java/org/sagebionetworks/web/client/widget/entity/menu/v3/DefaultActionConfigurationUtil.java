@@ -145,6 +145,10 @@ public class DefaultActionConfigurationUtil {
         Action.ADD_TO_DOWNLOAD_CART,
         "Add to Download List"
       ),
+      ActionConfiguration.create(
+        Action.ADD_TO_REQUEST_LIST,
+        "Add to Request List"
+      ),
       ActionConfiguration.create(Action.DOWNLOAD_FILE, "Download File"),
       ActionConfiguration.create(Action.OPEN_EXTERNAL_FILE, "Open Link"),
       ActionConfiguration.create(Action.REPORT_VIOLATION, "Report Violation")

@@ -45,6 +45,7 @@ public class SRC {
       EvaluationEditorPageProps
     > EvaluationEditorPage;
     public static ReactComponentType<DownloadCartPageProps> DownloadCartPage;
+    public static ReactComponentType<RequestListPageProps> RequestListPage;
     public static ReactComponentType<
       AddToDownloadListConfirmationAlertProps
     > AddToDownloadListConfirmationAlert;

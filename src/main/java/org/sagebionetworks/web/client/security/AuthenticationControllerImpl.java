@@ -22,6 +22,7 @@ import org.sagebionetworks.web.client.PortalGinInjector;
 import org.sagebionetworks.web.client.SynapseJSNIUtils;
 import org.sagebionetworks.web.client.cache.ClientCache;
 import org.sagebionetworks.web.client.cache.SessionStorage;
+import org.sagebionetworks.web.client.widget.entity.controller.RequestListStorage;
 import org.sagebionetworks.web.client.context.QueryClientProvider;
 import org.sagebionetworks.web.client.jsinterop.SessionStateJsObject;
 import org.sagebionetworks.web.client.jsinterop.SynapseSessionManagerJs;
@@ -194,7 +195,10 @@ public class AuthenticationControllerImpl implements AuthenticationController {
         storedKeyValues.put(key, localStorage.get(key));
       }
     }
+    // The Request List is this browser's own, one list per user: it outlives a sign-out.
+    Map<String, String> requestLists = RequestListStorage.snapshot();
     localStorage.clear();
+    RequestListStorage.restore(requestLists);
     for (String key : storedKeyValues.keySet()) {
       localStorage.put(
         key,

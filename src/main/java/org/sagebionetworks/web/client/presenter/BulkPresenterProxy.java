@@ -35,6 +35,7 @@ import org.sagebionetworks.web.client.place.DataAccessApprovalTokenPlace;
 import org.sagebionetworks.web.client.place.DataAccessManagementPlace;
 import org.sagebionetworks.web.client.place.DataCatalogPagePlace;
 import org.sagebionetworks.web.client.place.DownloadCartPlace;
+import org.sagebionetworks.web.client.place.RequestListPlace;
 import org.sagebionetworks.web.client.place.EmailInvitation;
 import org.sagebionetworks.web.client.place.ErrorPlace;
 import org.sagebionetworks.web.client.place.FollowingPlace;
@@ -530,6 +531,24 @@ public class BulkPresenterProxy extends AbstractActivity {
             DownloadCartPresenter presenter =
               ginjector.getDownloadCartPresenter();
             presenter.setPlace((DownloadCartPlace) place);
+            presenter.start(panel, eventBus);
+          }
+
+          @Override
+          public void onFailure(Throwable caught) {
+            loadError(caught);
+          }
+        }
+      );
+    } else if (place instanceof RequestListPlace) {
+      GWT.runAsync(
+        RequestListPlace.class,
+        new RunAsyncCallback() {
+          @Override
+          public void onSuccess() {
+            RequestListPresenter presenter =
+              ginjector.getRequestListPresenter();
+            presenter.setPlace((RequestListPlace) place);
             presenter.start(panel, eventBus);
           }
 
