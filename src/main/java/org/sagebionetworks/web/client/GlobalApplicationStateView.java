@@ -14,4 +14,7 @@ public interface GlobalApplicationStateView {
   void initSRCEndpoints(String repoEndpoint, String portalEndpoint);
 
   void addNativePreviewHandler(NativePreviewHandler handler);
+
+  /** Exposes {@link GlobalApplicationState#navigateFromReact} to SRC as window.SWC.navigate. */
+  void exportReactNavigator(GlobalApplicationState globalApplicationState);
 }

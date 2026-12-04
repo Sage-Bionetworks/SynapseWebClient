@@ -6,7 +6,7 @@ import com.google.gwt.place.shared.Prefix;
 import java.util.LinkedList;
 import org.sagebionetworks.web.client.StringUtils;
 
-public class Synapse extends Place {
+public class Synapse extends Place implements ReactRoutedPlace {
 
   public static final String DOT_REGEX = "\\.";
   public static final String DELIMITER = "/";
@@ -176,6 +176,12 @@ public class Synapse extends Place {
 
   public boolean isDraftRequested() {
     return isDraftRequested;
+  }
+
+  @Override
+  public String getReactFeatureRoot() {
+    // The Metadata tab shows MetadataTasksPage, which routes below the tab's URL.
+    return area == EntityArea.METADATA ? entityId + "/" + versionNumber : null;
   }
 
   public Synapse.EntityArea getArea() {
