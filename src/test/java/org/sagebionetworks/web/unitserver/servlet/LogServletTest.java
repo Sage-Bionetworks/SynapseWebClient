@@ -2,6 +2,7 @@ package org.sagebionetworks.web.unitserver.servlet;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -122,6 +123,19 @@ public class LogServletTest {
 
     verify(mockResponse).setStatus(HttpServletResponse.SC_BAD_REQUEST);
     verifyNoInteractions(mockLogger);
+  }
+
+  @Test
+  public void synapseReactClientErrorBoundaryEventAccepted() throws Exception {
+    String json =
+      "{\"severityText\":\"ERROR\",\"eventName\":\"src.error_boundary\"}";
+    when(mockRequest.getReader())
+      .thenReturn(new BufferedReader(new StringReader(json)));
+
+    servlet.doPost(mockRequest, mockResponse);
+
+    verify(mockResponse).setStatus(HttpServletResponse.SC_NO_CONTENT);
+    verify(mockLogger).info(anyString());
   }
 
   @Test
