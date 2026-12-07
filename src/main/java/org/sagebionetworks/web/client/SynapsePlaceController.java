@@ -30,6 +30,7 @@ public class SynapsePlaceController extends PlaceController {
   private final Historian historian;
   private Place where = Place.NOWHERE;
   private Place placeBeforeChange = Place.NOWHERE;
+  private boolean isShowingAgain = false;
 
   public SynapsePlaceController(
     EventBus eventBus,
@@ -56,7 +57,7 @@ public class SynapsePlaceController extends PlaceController {
     eventBus.addHandler(
       PlaceChangeEvent.TYPE,
       event -> {
-        placeBeforeChange = where;
+        placeBeforeChange = isShowingAgain ? Place.NOWHERE : where;
         where = event.getNewPlace();
       }
     );
@@ -68,13 +69,16 @@ public class SynapsePlaceController extends PlaceController {
   }
 
   /**
-   * Records the place for a URL that the current page pushed or replaced to show another of its views.
+   * While a place change is handled, the place that was shown before it. {@link Place#NOWHERE} while the current place
+   * is shown again ({@link #showAgain(Place)}), which reloads the page, so nothing of the page shown before is kept.
    */
-  /** While a place change is handled, the place that was shown before it. */
   public Place getPlaceBeforeChange() {
     return placeBeforeChange;
   }
 
+  /**
+   * Records the place for a URL that the current page pushed or replaced to show another of its views.
+   */
   public void setWhere(Place place) {
     where = place;
   }
@@ -103,7 +107,12 @@ public class SynapsePlaceController extends PlaceController {
     eventBus.fireEvent(request);
     String warning = request.getWarning();
     if (warning == null || delegate.confirm(warning)) {
-      eventBus.fireEvent(new PlaceChangeEvent(place));
+      isShowingAgain = true;
+      try {
+        eventBus.fireEvent(new PlaceChangeEvent(place));
+      } finally {
+        isShowingAgain = false;
+      }
     }
   }
 

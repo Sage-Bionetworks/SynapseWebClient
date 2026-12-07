@@ -484,7 +484,8 @@ public class GlobalApplicationStateImpl implements GlobalApplicationState {
       placeToken = DEFAULT_REFRESH_PLACE;
     }
     Place currentPlace = appPlaceHistoryMapper.getPlace(placeToken);
-    getPlaceChanger().goTo(currentPlace);
+    // A reload: showAgain restarts the page even where a place change would keep it (a React feature's page).
+    placeController.showAgain(currentPlace);
   }
 
   @Override

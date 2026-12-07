@@ -583,7 +583,7 @@ public class GlobalApplicationStateImplTest {
       .thenReturn(mockPlace);
 
     globalApplicationState.refreshPage();
-    verify(mockPlaceController).goTo(mockPlace);
+    verify(mockPlaceController).showAgain(mockPlace);
 
     reset(mockPlaceController);
     when(mockPlaceController.getWhere()).thenReturn(place);
@@ -594,7 +594,7 @@ public class GlobalApplicationStateImplTest {
       .thenReturn(mockPlace);
 
     globalApplicationState.refreshPage();
-    verify(mockPlaceController).goTo(mockPlace);
+    verify(mockPlaceController).showAgain(mockPlace);
 
     reset(mockPlaceController, mockAppPlaceHistoryMapper);
     when(mockPlaceController.getWhere()).thenReturn(place);

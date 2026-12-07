@@ -1,18 +1,19 @@
 package org.sagebionetworks.web.unitclient.mvp;
 
-import static org.junit.Assert.assertSame;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.google.gwt.activity.shared.Activity;
+import com.google.gwt.activity.shared.ActivityManager;
 import com.google.gwt.activity.shared.ActivityMapper;
 import com.google.gwt.place.shared.Place;
-import com.google.gwt.place.shared.PlaceChangeEvent;
 import com.google.gwt.place.shared.PlaceController;
 import com.google.gwt.place.shared.PlaceHistoryHandler.Historian;
 import com.google.gwt.place.shared.PlaceHistoryMapper;
+import com.google.gwt.user.client.ui.AcceptsOneWidget;
 import com.google.web.bindery.event.shared.SimpleEventBus;
 import org.junit.Before;
 import org.junit.Test;
@@ -21,70 +22,66 @@ import org.sagebionetworks.web.client.mvp.ReactFeatureActivityMapper;
 import org.sagebionetworks.web.client.place.DataAccessManagementPlace;
 import org.sagebionetworks.web.client.place.Home;
 
+/** Drives the mapper through GWT's ActivityManager, as Portal wires it. */
 public class ReactFeatureActivityMapperTest {
 
   ActivityMapper mockMapper;
-  SimpleEventBus eventBus;
-  ReactFeatureActivityMapper mapper;
-  Activity dashboardActivity;
+  SynapsePlaceController placeController;
 
   @Before
   public void before() {
+    // A new activity for each place, as AppActivityMapper does.
     mockMapper = mock(ActivityMapper.class);
-    eventBus = new SimpleEventBus();
-    SynapsePlaceController placeController = new SynapsePlaceController(
-      eventBus,
-      mock(PlaceController.Delegate.class),
-      mock(PlaceHistoryMapper.class),
-      mock(Historian.class)
+    when(mockMapper.getActivity(any(Place.class)))
+      .thenAnswer(invocation -> mock(Activity.class));
+    SimpleEventBus eventBus = new SimpleEventBus();
+    placeController =
+      new SynapsePlaceController(
+        eventBus,
+        mock(PlaceController.Delegate.class),
+        mock(PlaceHistoryMapper.class),
+        mock(Historian.class)
+      );
+    ActivityManager activityManager = new ActivityManager(
+      new ReactFeatureActivityMapper(mockMapper, placeController),
+      eventBus
     );
-    mapper = new ReactFeatureActivityMapper(mockMapper, placeController);
-    dashboardActivity = mock(Activity.class);
-  }
-
-  /** What ActivityManager does on a place change, after SynapsePlaceController has seen it. */
-  Activity changePlace(Place place) {
-    eventBus.fireEvent(new PlaceChangeEvent(place));
-    return mapper.getActivity(place);
+    activityManager.setDisplay(mock(AcceptsOneWidget.class));
   }
 
   @Test
-  public void testKeepsTheActivityInsideTheShownFeature() {
+  public void testKeepsThePageInsideTheShownFeature() {
     Place formTemplates = new DataAccessManagementPlace(
       "default/FormTemplates"
     );
-    when(mockMapper.getActivity(formTemplates)).thenReturn(dashboardActivity);
-    assertSame(dashboardActivity, changePlace(formTemplates));
+    placeController.goTo(formTemplates);
+    placeController.goTo(new DataAccessManagementPlace("default/Submissions"));
+    placeController.goTo(
+      new DataAccessManagementPlace("default/Submissions/1")
+    );
 
+    verify(mockMapper, times(1)).getActivity(any(Place.class));
+  }
+
+  @Test
+  public void testRestartsThePageWhenShownAgain() {
     Place submissions = new DataAccessManagementPlace("default/Submissions");
-    assertSame(dashboardActivity, changePlace(submissions));
+    placeController.goTo(submissions);
 
-    verify(mockMapper).getActivity(formTemplates);
-    verify(mockMapper, never()).getActivity(submissions);
+    // e.g. GlobalApplicationState.refreshPage, after signing out
+    placeController.showAgain(
+      new DataAccessManagementPlace("default/Submissions")
+    );
+
+    verify(mockMapper, times(2)).getActivity(any(Place.class));
   }
 
   @Test
-  public void testStartsANewActivityForAnotherPage() {
-    Place dashboard = new DataAccessManagementPlace("default");
-    when(mockMapper.getActivity(dashboard)).thenReturn(dashboardActivity);
-    changePlace(dashboard);
+  public void testStartsANewPageWhenLeavingOrEnteringAFeature() {
+    placeController.goTo(new Home(""));
+    placeController.goTo(new DataAccessManagementPlace("default"));
+    placeController.goTo(new Home(""));
 
-    Place home = new Home("");
-    Activity homeActivity = mock(Activity.class);
-    when(mockMapper.getActivity(home)).thenReturn(homeActivity);
-
-    assertSame(homeActivity, changePlace(home));
-  }
-
-  @Test
-  public void testStartsANewActivityWhenEnteringAFeature() {
-    Place home = new Home("");
-    when(mockMapper.getActivity(home)).thenReturn(mock(Activity.class));
-    changePlace(home);
-
-    Place dashboard = new DataAccessManagementPlace("default");
-    when(mockMapper.getActivity(dashboard)).thenReturn(dashboardActivity);
-
-    assertSame(dashboardActivity, changePlace(dashboard));
+    verify(mockMapper, times(3)).getActivity(any(Place.class));
   }
 }

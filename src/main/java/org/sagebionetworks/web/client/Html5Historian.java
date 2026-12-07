@@ -41,7 +41,12 @@ public class Html5Historian
 
   @Override
   public void newItem(String token, boolean issueEvent) {
-    if (getToken().equals(token)) { // not sure if this is needed, but just in case
+    // A token without a query string leaves the current one alone (e.g. SRC's ?replyId=), as before tokens had one.
+    String current = Window.Location.getPath().substring(1);
+    if (token.contains("?")) {
+      current += Window.Location.getQueryString();
+    }
+    if (current.equals(token)) {
       return;
     }
     pushState("/" + token);
@@ -51,7 +56,8 @@ public class Html5Historian
   }
 
   public void replaceItem(String token, boolean issueEvent) {
-    if (getToken().equals(token)) { // not sure if this is needed, but just in case
+    // Compares the query string too, so a replace can remove it (e.g. SRC clearing its search params).
+    if ((getToken() + Window.Location.getQueryString()).equals(token)) {
       return;
     }
     replaceState("/" + token);
@@ -80,11 +86,17 @@ public class Html5Historian
     ValueChangeEvent.fire(this, getToken());
   }
 
+  /**
+   * pushState and replaceState fire no popstate, so this tells SRC's GwtRouter (LOCATION_CHANGE_EVENT) that the URL
+   * changed, e.g. when GWT handles a click on a link inside a React feature.
+   */
   private native void pushState(String url) /*-{
     $wnd.history.pushState(null, $doc.title, url);
+    $wnd.dispatchEvent(new CustomEvent('swc:locationchange', { detail: { replace: false } }));
   }-*/;
 
   private native void replaceState(String url) /*-{
-      $wnd.history.replaceState(null, $doc.title, url);
+    $wnd.history.replaceState(null, $doc.title, url);
+    $wnd.dispatchEvent(new CustomEvent('swc:locationchange', { detail: { replace: true } }));
   }-*/;
 }

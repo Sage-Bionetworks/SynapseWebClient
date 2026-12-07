@@ -9,6 +9,7 @@ import org.junit.Test;
 import org.sagebionetworks.web.client.place.CuratorDashboardPlace;
 import org.sagebionetworks.web.client.place.DataAccessManagementPlace;
 import org.sagebionetworks.web.client.place.ReactRoutedPlace;
+import org.sagebionetworks.web.client.place.SearchV2Place;
 import org.sagebionetworks.web.client.place.Synapse;
 import org.sagebionetworks.web.client.place.Synapse.EntityArea;
 import org.sagebionetworks.web.client.place.UserAccessRequestHistoryPlace;
@@ -89,6 +90,21 @@ public class ReactRoutedPlaceTest {
       "default",
       ReactRoutedPlace.firstSegment("default/FormTemplates/1")
     );
+    assertEquals(
+      "default",
+      ReactRoutedPlace.firstSegment("default/Submissions?accessRequirementId=1")
+    );
+    assertEquals("default", ReactRoutedPlace.firstSegment("default?query=x"));
     assertNull(ReactRoutedPlace.firstSegment(null));
+  }
+
+  @Test
+  public void testSearchQueriesAreTheSameSearchPage() {
+    assertTrue(
+      ReactRoutedPlace.isSameReactFeature(
+        new SearchV2Place("default"),
+        new SearchV2Place("default?query=%7B%7D")
+      )
+    );
   }
 }

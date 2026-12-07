@@ -26,12 +26,8 @@ public interface ReactRoutedPlace {
     );
   }
 
-  /** The part of a token before its first slash, e.g. "default" for "default/FormTemplates/1". */
+  /** The part of a token before its first slash or query string, e.g. "default" for "default/FormTemplates?q=1". */
   static String firstSegment(String token) {
-    if (token == null) {
-      return null;
-    }
-    int slash = token.indexOf('/');
-    return slash < 0 ? token : token.substring(0, slash);
+    return token == null ? null : token.split("[/?]", 2)[0];
   }
 }
