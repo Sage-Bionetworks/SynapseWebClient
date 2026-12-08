@@ -35,6 +35,7 @@ import static org.sagebionetworks.web.client.SynapseJavascriptClient.BEARER_PREF
 import static org.sagebionetworks.web.client.SynapseJavascriptClient.BUNDLE2;
 import static org.sagebionetworks.web.client.SynapseJavascriptClient.BUNDLE_MASK_PATH;
 import static org.sagebionetworks.web.client.SynapseJavascriptClient.CHILDREN;
+import static org.sagebionetworks.web.client.SynapseJavascriptClient.DATATYPE;
 import static org.sagebionetworks.web.client.SynapseJavascriptClient.ENTITY;
 import static org.sagebionetworks.web.client.SynapseJavascriptClient.FAVORITE_URI_PATH;
 import static org.sagebionetworks.web.client.SynapseJavascriptClient.FILE_BULK;
@@ -82,6 +83,8 @@ import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 import org.sagebionetworks.client.exceptions.SynapseTooManyRequestsException;
+import org.sagebionetworks.repo.model.ChangeDataTypeRequest;
+import org.sagebionetworks.repo.model.DataType;
 import org.sagebionetworks.repo.model.EntityChildrenRequest;
 import org.sagebionetworks.repo.model.ErrorResponseCode;
 import org.sagebionetworks.repo.model.FileEntity;
@@ -875,6 +878,24 @@ public class SynapseJavascriptClientTest {
     String json = stringCaptor.getValue();
     V2WikiPage request = new V2WikiPage(jsonObjectAdapter.createNew(json));
     assertEquals(wikiPageId, request.getId());
+  }
+
+  @Test
+  public void testChangeEntityDataType()
+    throws RequestException, JSONObjectAdapterException {
+    String entityId = "syn123";
+    client.changeEntityDataType(entityId, DataType.OPEN_DATA);
+
+    verify(mockRequestBuilder)
+      .configure(PUT, REPO_ENDPOINT + ENTITY + "/" + entityId + DATATYPE);
+    verify(mockRequestBuilder)
+      .sendRequest(stringCaptor.capture(), requestCallbackCaptor.capture());
+    ChangeDataTypeRequest request = new ChangeDataTypeRequest(
+      jsonObjectAdapter.createNew(stringCaptor.getValue())
+    );
+    assertEquals(DataType.OPEN_DATA, request.getDataType());
+    // The server rejects a configuration for any type but AGGREGATE_DATA.
+    assertNull(request.getAggregateDataConfiguration());
   }
 
   @Test

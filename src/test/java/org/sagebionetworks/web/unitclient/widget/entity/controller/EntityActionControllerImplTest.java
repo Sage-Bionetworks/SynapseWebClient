@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.atLeastOnce;
@@ -4443,7 +4444,7 @@ public class EntityActionControllerImplTest {
     verify(mockPopupUtils)
       .showConfirmDialog(
         eq(EntityActionControllerImpl.ALLOW_ANONYMOUS_DOWNLOAD_CONFIRM_TITLE),
-        anyString(),
+        contains(entityId),
         confirmCaptor.capture()
       );
     verify(mockSynapseJavascriptClient, never())
@@ -4477,13 +4478,17 @@ public class EntityActionControllerImplTest {
         eq(
           EntityActionControllerImpl.DISALLOW_ANONYMOUS_DOWNLOAD_CONFIRM_TITLE
         ),
-        anyString(),
+        contains(entityId),
         confirmCaptor.capture()
       );
+    verify(mockSynapseJavascriptClient, never())
+      .changeEntityDataType(anyString(), any(DataType.class));
+
     confirmCaptor.getValue().invoke();
 
     verify(mockSynapseJavascriptClient)
       .changeEntityDataType(entityId, DataType.SENSITIVE_DATA);
+    verify(mockView).showSuccess(anyString());
     verify(mockEventBus).fireEvent(any(EntityUpdatedEvent.class));
   }
 
