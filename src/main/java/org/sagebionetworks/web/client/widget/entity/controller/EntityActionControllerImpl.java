@@ -27,6 +27,7 @@ import javax.annotation.Nullable;
 import javax.inject.Inject;
 import org.gwtbootstrap3.extras.bootbox.client.callback.PromptCallback;
 import org.sagebionetworks.repo.model.Challenge;
+import org.sagebionetworks.repo.model.DataType;
 import org.sagebionetworks.repo.model.Entity;
 import org.sagebionetworks.repo.model.FileEntity;
 import org.sagebionetworks.repo.model.Folder;
@@ -258,6 +259,14 @@ public class EntityActionControllerImpl
     "You must sign in with an approved identity provider to download this file.";
   public static final String NO_PERMISSION_TO_DOWNLOAD =
     "You don't have permission to download this file.";
+  public static final String ALLOW_ANONYMOUS_DOWNLOAD_TEXT =
+    "Allow Anonymous Download (ACT)";
+  public static final String DISALLOW_ANONYMOUS_DOWNLOAD_TEXT =
+    "Disallow Anonymous Download (ACT)";
+  public static final String ALLOW_ANONYMOUS_DOWNLOAD_CONFIRM_TITLE =
+    "Allow anonymous download?";
+  public static final String DISALLOW_ANONYMOUS_DOWNLOAD_CONFIRM_TITLE =
+    "Disallow anonymous download?";
 
   EntityArea currentArea;
 
@@ -1152,6 +1161,7 @@ public class EntityActionControllerImpl
     // TODO: remove APPROVE_USER_ACCESS command (after new ACT feature is released, where the system
     // supports the workflow)
     actionMenu.setActionVisible(Action.APPROVE_USER_ACCESS, false);
+    actionMenu.setActionVisible(Action.CHANGE_OPEN_DATA, false);
     actionMenu.setActionVisible(Action.MANAGE_ACCESS_REQUIREMENTS, false);
     // show ACT commands if this is the Project Settings tools menu, or if the entity is not a project
     // (looking at a child entity)
@@ -1168,6 +1178,17 @@ public class EntityActionControllerImpl
               actionMenu.setActionVisible(Action.APPROVE_USER_ACCESS, true);
               actionMenu.setActionListener(
                 Action.APPROVE_USER_ACCESS,
+                EntityActionControllerImpl.this
+              );
+              actionMenu.setActionVisible(Action.CHANGE_OPEN_DATA, true);
+              actionMenu.setActionText(
+                Action.CHANGE_OPEN_DATA,
+                Boolean.TRUE.equals(permissions.getIsEntityOpenData())
+                  ? DISALLOW_ANONYMOUS_DOWNLOAD_TEXT
+                  : ALLOW_ANONYMOUS_DOWNLOAD_TEXT
+              );
+              actionMenu.setActionListener(
+                Action.CHANGE_OPEN_DATA,
                 EntityActionControllerImpl.this
               );
               actionMenu.setActionVisible(
@@ -2047,6 +2068,9 @@ public class EntityActionControllerImpl
       case APPROVE_USER_ACCESS:
         onApproveUserAccess();
         break;
+      case CHANGE_OPEN_DATA:
+        onChangeOpenData();
+        break;
       case MANAGE_ACCESS_REQUIREMENTS:
         onManageAccessRequirements();
         break;
@@ -2240,6 +2264,63 @@ public class EntityActionControllerImpl
   private void onApproveUserAccess() {
     getApproveUserAccessModal().configure(entityBundle);
     getApproveUserAccessModal().show();
+  }
+
+  private void onChangeOpenData() {
+    String entityDisplay =
+      entityTypeDisplay + " " + entity.getName() + " (" + entity.getId() + ")";
+    if (Boolean.TRUE.equals(permissions.getIsEntityOpenData())) {
+      popupUtils.showConfirmDialog(
+        DISALLOW_ANONYMOUS_DOWNLOAD_CONFIRM_TITLE,
+        "This removes the Open Data status of the " +
+        entityDisplay +
+        ". Users will need the Download permission to download it, so anonymous users will no longer be able to.",
+        () ->
+          changeEntityDataType(
+            DataType.SENSITIVE_DATA,
+            "Anonymous download is no longer allowed for the " +
+            entityDisplay +
+            "."
+          )
+      );
+    } else {
+      // Open Data lets anyone who can view the entity download it, so it must never be used for sensitive data.
+      popupUtils.showConfirmDialog(
+        ALLOW_ANONYMOUS_DOWNLOAD_CONFIRM_TITLE,
+        "This marks the " +
+        entityDisplay +
+        " as Open Data: anyone who can view it will be able to download it, including anonymous users if it is shared with the public. " +
+        "Access requirements still apply. This changes only this " +
+        entityTypeDisplay +
+        ", not the items it contains, and replaces its current data type (including any aggregate data configuration). " +
+        "Never allow anonymous download of sensitive data.",
+        () ->
+          changeEntityDataType(
+            DataType.OPEN_DATA,
+            "Anonymous download is now allowed for the " + entityDisplay + "."
+          )
+      );
+    }
+  }
+
+  private void changeEntityDataType(DataType dataType, String successMessage) {
+    getSynapseJavascriptClient()
+      .changeEntityDataType(entity.getId(), dataType)
+      .addCallback(
+        new FutureCallback<Void>() {
+          @Override
+          public void onSuccess(@Nullable Void result) {
+            view.showSuccess(successMessage);
+            fireEntityUpdatedEvent();
+          }
+
+          @Override
+          public void onFailure(Throwable caught) {
+            view.showErrorMessage(caught.getMessage());
+          }
+        },
+        directExecutor()
+      );
   }
 
   private void onManageAccessRequirements() {

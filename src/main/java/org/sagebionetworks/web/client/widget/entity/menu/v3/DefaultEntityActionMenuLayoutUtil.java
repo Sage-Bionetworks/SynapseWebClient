@@ -200,6 +200,7 @@ public class DefaultEntityActionMenuLayoutUtil {
 
     List<ActionViewProps> actMenuGroup = Arrays.asList(
       ActionViewProps.create(Action.APPROVE_USER_ACCESS),
+      ActionViewProps.create(Action.CHANGE_OPEN_DATA),
       ActionViewProps.create(Action.MANAGE_ACCESS_REQUIREMENTS)
     );
 

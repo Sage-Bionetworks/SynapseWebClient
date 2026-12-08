@@ -45,6 +45,8 @@ import org.sagebionetworks.repo.model.ACCESS_TYPE;
 import org.sagebionetworks.repo.model.AccessControlList;
 import org.sagebionetworks.repo.model.AccessRequirement;
 import org.sagebionetworks.repo.model.Challenge;
+import org.sagebionetworks.repo.model.ChangeDataTypeRequest;
+import org.sagebionetworks.repo.model.DataType;
 import org.sagebionetworks.repo.model.Entity;
 import org.sagebionetworks.repo.model.EntityChildrenRequest;
 import org.sagebionetworks.repo.model.EntityChildrenResponse;
@@ -367,6 +369,7 @@ public class SynapseJavascriptClient {
   public static final String ACCOUNT = "/account";
   public static final String EMAIL_VALIDATION = "/emailValidation";
   public static final String ACTIONS = "/actions";
+  public static final String DATATYPE = "/datatype";
   public static final String SESSION_ACCESS_TOKEN = "/sessionAccessToken";
   public static final String PORTAL_ENDPOINT_PARAM = "portalEndpoint=";
   public static final int LIMIT_50 = 50;
@@ -3210,6 +3213,19 @@ public class SynapseJavascriptClient {
   ) {
     String url = getRepoServiceUrl() + ACCESS_REQUIREMENT + id + ACL;
     return getFuture(cb -> doPut(url, acl, OBJECT_TYPE.AccessControlList, cb));
+  }
+
+  /**
+   * Change the DataType of an entity. Only ACT members may set OPEN_DATA or AGGREGATE_DATA.
+   */
+  public FluentFuture<Void> changeEntityDataType(
+    String entityId,
+    DataType dataType
+  ) {
+    String url = getRepoServiceUrl() + ENTITY + "/" + entityId + DATATYPE;
+    ChangeDataTypeRequest request = new ChangeDataTypeRequest()
+      .setDataType(dataType);
+    return getFuture(cb -> doPut(url, request, OBJECT_TYPE.None, cb));
   }
 
   public FluentFuture<
