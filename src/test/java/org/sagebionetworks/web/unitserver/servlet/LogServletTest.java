@@ -51,7 +51,7 @@ public class LogServletTest {
     BufferedReader br = new BufferedReader(new StringReader(json));
     when(mockRequest.getReader()).thenReturn(br);
     when(mockRequest.getHeader("User-Agent")).thenReturn("mockUserAgent");
-    when(mockRequest.getHeader("X-Forwarded-For")).thenReturn("1.2.3.4");
+    when(mockRequest.getRemoteAddr()).thenReturn("1.2.3.4");
 
     servlet.doPost(mockRequest, mockResponse);
 
@@ -85,7 +85,9 @@ public class LogServletTest {
     when(mockRequest.getReader())
       .thenReturn(new BufferedReader(new StringReader(json)));
     when(mockRequest.getHeader("User-Agent")).thenReturn("mockUserAgent");
-    when(mockRequest.getHeader("X-Forwarded-For")).thenReturn("1.2.3.4");
+    // A client-set X-Forwarded-For is ignored; Tomcat's RemoteIpValve has already resolved the address
+    when(mockRequest.getHeader("X-Forwarded-For")).thenReturn("6.6.6.6");
+    when(mockRequest.getRemoteAddr()).thenReturn("1.2.3.4");
 
     servlet.doPost(mockRequest, mockResponse);
 

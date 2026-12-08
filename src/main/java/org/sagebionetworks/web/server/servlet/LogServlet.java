@@ -85,9 +85,9 @@ public class LogServlet extends HttpServlet {
       toLogLine(
         logRecord,
         request.getHeader("User-Agent"),
-        // Only the rightmost entry is trustworthy; clients can set the rest.
-        // (On Beanstalk, getRemoteAddr() is the proxy.)
-        request.getHeader(SynapseClientBase.X_FORWARDED_FOR_HEADER)
+        // On Beanstalk, Tomcat's RemoteIpValve sets this to the client's IP from
+        // X-Forwarded-For (skipping our proxies) and removes that header (SWC-8168)
+        request.getRemoteAddr()
       )
         .toString()
     );

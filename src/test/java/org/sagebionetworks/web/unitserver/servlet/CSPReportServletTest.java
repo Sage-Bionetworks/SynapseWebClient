@@ -57,7 +57,7 @@ public class CSPReportServletTest {
     MockitoAnnotations.initMocks(this);
     servlet = new CSPReportServlet(mockLogger);
     when(mockRequest.getHeader("User-Agent")).thenReturn("mockUserAgent");
-    when(mockRequest.getHeader("X-Forwarded-For")).thenReturn("1.2.3.4");
+    when(mockRequest.getRemoteAddr()).thenReturn("1.2.3.4");
   }
 
   private void mockRequestBody(String contentType, String body)
