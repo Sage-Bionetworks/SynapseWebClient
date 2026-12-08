@@ -6,6 +6,8 @@
  * failures.
  */
 
+import { fetchWithExponentialTimeout } from '@sage-bionetworks/synapse-client'
+
 const LOG_SERVLET_PATH = 'Portal/log'
 // Mirrors the fallback in synapse-react-client's getEndpoint(): if GWT
 // hasn't set `window.SRC_OVERRIDE_ENDPOINT_CONFIG` yet (this module can run
@@ -46,19 +48,31 @@ function getVersions() {
   return versionsPromise
 }
 
+// The WAF (web application firewall) returns a 429 once an IP address sends
+// more than 500 log requests in 5 minutes (Synapse-Stack-Builder's
+// web-acl-template.json.vpt). Retry those with exponential backoff, starting at
+// 10 seconds so the request rate has time to drop back under the limit.
+function postLog(url, init) {
+  return fetchWithExponentialTimeout(url, init, {
+    retries: 3,
+    delayMs: 10_000,
+  })
+}
+
 /**
  * Send one OpenTelemetry-shaped log record to the Portal's log servlet
  * (`POST /Portal/log`), which writes it to portal.log for CloudWatch Logs.
  * Timestamp is captured before the async version lookup, so it records when the
  * event happened. `keepalive` lets the request survive a page reload (e.g. the
- * one `attemptRecovery` triggers) without needing to be awaited first.
+ * one `attemptRecovery` triggers) without needing to be awaited first; a retry
+ * still waiting to be sent is lost on reload.
  */
 export function sendLog(eventName, severityText, body, attributes) {
   try {
     const timestamp = new Date().toISOString()
     return getVersions()
       .then(versions => {
-        return fetch(
+        return postLog(
           `${getPortalEndpoint().replace(/\/+$/, '')}/${LOG_SERVLET_PATH}`,
           {
             method: 'POST',
