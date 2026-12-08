@@ -44,9 +44,8 @@ public class CSPReportServlet extends HttpServlet {
     // valueOf turns a missing content type into "null", which matches neither format below
     String contentType = String.valueOf(request.getContentType());
     String userAgent = request.getHeader("User-Agent");
-    String clientAddress = request.getHeader(
-      SynapseClientBase.X_FORWARDED_FOR_HEADER
-    );
+    // See LogServlet.doPost
+    String clientAddress = request.getRemoteAddr();
     try {
       String body = IOUtils.toString(request.getReader());
       // startsWith, not equals, in case the browser adds extras like "; charset=utf-8" after the type
