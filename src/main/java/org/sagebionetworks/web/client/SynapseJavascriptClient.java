@@ -89,8 +89,6 @@ import org.sagebionetworks.repo.model.dataaccess.AccessApprovalNotificationReque
 import org.sagebionetworks.repo.model.dataaccess.AccessApprovalNotificationResponse;
 import org.sagebionetworks.repo.model.dataaccess.AccessRequirementPermissions;
 import org.sagebionetworks.repo.model.dataaccess.Submission;
-import org.sagebionetworks.repo.model.dataaccess.SubmissionInfoPage;
-import org.sagebionetworks.repo.model.dataaccess.SubmissionInfoPageRequest;
 import org.sagebionetworks.repo.model.dataaccess.SubmissionOrder;
 import org.sagebionetworks.repo.model.dataaccess.SubmissionPage;
 import org.sagebionetworks.repo.model.dataaccess.SubmissionPageRequest;
@@ -3029,23 +3027,6 @@ public class SynapseJavascriptClient {
   public void getEvaluation(String evaluationId, AsyncCallback<Evaluation> cb) {
     String url = getRepoServiceUrl() + EVALUATION + "/" + evaluationId;
     doGet(url, OBJECT_TYPE.Evaluation, cb);
-  }
-
-  public void listApprovedSubmissionInfo(
-    String requirementId,
-    String nextPageToken,
-    AsyncCallback<SubmissionInfoPage> cb
-  ) {
-    SubmissionInfoPageRequest request = new SubmissionInfoPageRequest();
-    request.setAccessRequirementId(requirementId);
-    request.setNextPageToken(nextPageToken);
-    String url =
-      getRepoServiceUrl() +
-      ACCESS_REQUIREMENT +
-      "/" +
-      requirementId +
-      "/approvedSubmissionInfo";
-    doPost(url, request, OBJECT_TYPE.SubmissionInfoPage, true, cb);
   }
 
   public void submitNRGRDataAccessToken(
