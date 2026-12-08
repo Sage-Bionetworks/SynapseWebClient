@@ -34,6 +34,9 @@ importers:
       '@sage-bionetworks/markdown-it-container':
         specifier: ^4.0.2
         version: 4.0.2
+      '@sage-bionetworks/synapse-client':
+        specifier: 0.0.27
+        version: 0.0.27
       '@sage-bionetworks/synapse-types':
         specifier: ^0.0.14
         version: 0.0.14
