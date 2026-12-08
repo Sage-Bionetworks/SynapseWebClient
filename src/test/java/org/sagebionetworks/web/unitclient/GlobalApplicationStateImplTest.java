@@ -20,6 +20,7 @@ import static org.sagebionetworks.web.client.GlobalApplicationStateImpl.isIgnore
 import static org.sagebionetworks.web.client.cookie.CookieKeys.ONESAGE_REDIRECT_COOKIE_KEY;
 import static org.sagebionetworks.web.shared.WebConstants.REPO_SERVICE_URL_KEY;
 
+import com.google.gwt.dom.client.Element;
 import com.google.gwt.event.shared.EventBus;
 import com.google.gwt.event.shared.UmbrellaException;
 import com.google.gwt.place.shared.Place;
@@ -55,6 +56,7 @@ import org.sagebionetworks.web.client.mvp.AppPlaceHistoryMapper;
 import org.sagebionetworks.web.client.place.Home;
 import org.sagebionetworks.web.client.place.LoginPlace;
 import org.sagebionetworks.web.client.place.Synapse;
+import org.sagebionetworks.web.client.security.AuthenticationController;
 import org.sagebionetworks.web.client.utils.Callback;
 import org.sagebionetworks.web.client.widget.footer.VersionState;
 import org.sagebionetworks.web.client.widget.header.Header;
@@ -105,6 +107,9 @@ public class GlobalApplicationStateImplTest {
 
   @Mock
   PortalGinInjector mockGinInjector;
+
+  @Mock
+  AuthenticationController mockAuthenticationController;
 
   @Mock
   Header mockHeader;
@@ -684,5 +689,61 @@ public class GlobalApplicationStateImplTest {
       );
 
     verify(mockGWT).assignThisWindowWith("https://accounts.synapse.org/");
+  }
+
+  private Element mockSignInClickTarget(boolean isWithinSignInElement) {
+    Element target = mock(Element.class);
+    when(
+      mockSynapseJSNIUtils.isWithinElementWithClass(
+        target,
+        GlobalApplicationStateImpl.SRC_SIGN_IN_CLASS
+      )
+    )
+      .thenReturn(isWithinSignInElement);
+    when(mockGinInjector.getAuthenticationController())
+      .thenReturn(mockAuthenticationController);
+    when(mockOneSageUtils.getOneSageURL())
+      .thenReturn("https://accounts.synapse.org/");
+    return target;
+  }
+
+  @Test
+  public void testGlobalClickWithinSignInElementWhenLoggedOut() {
+    // The click target may be an icon inside the sign-in button, so the check covers ancestors.
+    Element target = mockSignInClickTarget(true);
+    when(mockAuthenticationController.isLoggedIn()).thenReturn(false);
+
+    boolean isHandled = globalApplicationState.handleGlobalClick(target);
+
+    assertFalse(isHandled);
+    verify(mockGWT).assignThisWindowWith("https://accounts.synapse.org/");
+  }
+
+  @Test
+  public void testGlobalClickWithinSignInElementWhenLoggedIn() {
+    Element target = mockSignInClickTarget(true);
+    when(mockAuthenticationController.isLoggedIn()).thenReturn(true);
+
+    globalApplicationState.handleGlobalClick(target);
+
+    verify(mockGWT, never()).assignThisWindowWith(anyString());
+  }
+
+  @Test
+  public void testGlobalClickOutsideSignInElementFollowsRelativeLink() {
+    Element target = mockSignInClickTarget(false);
+    when(target.hasAttribute("href")).thenReturn(true);
+    when(target.getAttribute("href")).thenReturn("/Synapse:syn123");
+    when(target.getAttribute("target")).thenReturn(null);
+    when(mockPlaceController.getWhere()).thenReturn(mock(Home.class));
+    Synapse mockSynapsePlace = mock(Synapse.class);
+    when(mockAppPlaceHistoryMapper.getPlace("Synapse:syn123"))
+      .thenReturn(mockSynapsePlace);
+
+    boolean isHandled = globalApplicationState.handleGlobalClick(target);
+
+    assertTrue(isHandled);
+    verify(mockPlaceController).goTo(mockSynapsePlace);
+    verify(mockGWT, never()).assignThisWindowWith(anyString());
   }
 }

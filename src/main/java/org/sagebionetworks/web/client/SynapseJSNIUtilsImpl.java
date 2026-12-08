@@ -430,6 +430,23 @@ public class SynapseJSNIUtilsImpl implements SynapseJSNIUtils {
     _scrollIntoView(el);
   }
 
+  private static final native boolean _isWithinElementWithClass(
+    Element el,
+    String className
+  ) /*-{
+		try {
+			return !!(el && el.closest && el.closest('.' + className));
+		} catch (err) {
+			console.error(err);
+			return false;
+		}
+	}-*/;
+
+  @Override
+  public boolean isWithinElementWithClass(Element el, String className) {
+    return _isWithinElementWithClass(el, className);
+  }
+
   @Override
   public void loadCss(final String url) {
     final LinkElement link = Document.get().createLinkElement();
