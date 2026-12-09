@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.atLeastOnce;
@@ -68,6 +69,7 @@ import org.sagebionetworks.client.exceptions.SynapseClientException;
 import org.sagebionetworks.repo.model.ACCESS_TYPE;
 import org.sagebionetworks.repo.model.AccessControlList;
 import org.sagebionetworks.repo.model.Challenge;
+import org.sagebionetworks.repo.model.DataType;
 import org.sagebionetworks.repo.model.Entity;
 import org.sagebionetworks.repo.model.EntityType;
 import org.sagebionetworks.repo.model.EntityTypeUtils;
@@ -4336,6 +4338,9 @@ public class EntityActionControllerImplTest {
     verify(mockActionMenu)
       .setActionVisible(Action.MANAGE_ACCESS_REQUIREMENTS, false);
     verify(mockActionMenu).setActionVisible(Action.APPROVE_USER_ACCESS, false);
+    verify(mockActionMenu).setActionVisible(Action.CHANGE_OPEN_DATA, false);
+    verify(mockActionMenu, never())
+      .setActionVisible(Action.CHANGE_OPEN_DATA, true);
     verify(mockActionMenu, never())
       .setActionVisible(Action.MANAGE_ACCESS_REQUIREMENTS, true);
     verify(mockIsACTMemberAsyncHandler, atLeastOnce()).isACTActionAvailable();
@@ -4378,6 +4383,183 @@ public class EntityActionControllerImplTest {
 
     controller.onAction(Action.MANAGE_ACCESS_REQUIREMENTS, null);
     verify(mockPlaceChanger).goTo(any(AccessRequirementsPlace.class));
+  }
+
+  private void configureAsACTMember(boolean isEntityOpenData) {
+    permissions.setIsEntityOpenData(isEntityOpenData);
+    when(mockIsACTMemberAsyncHandler.isACTActionAvailable())
+      .thenReturn(getDoneFuture(true));
+    controller.configure(
+      mockActionMenu,
+      entityBundle,
+      true,
+      wikiPageId,
+      currentEntityArea,
+      mockAddToDownloadListWidget
+    );
+  }
+
+  @Test
+  public void testConfigureChangeOpenDataWhenNotOpenData() {
+    configureAsACTMember(false);
+
+    verify(mockActionMenu).setActionVisible(Action.CHANGE_OPEN_DATA, true);
+    verify(mockActionMenu)
+      .setActionText(
+        Action.CHANGE_OPEN_DATA,
+        EntityActionControllerImpl.ALLOW_ANONYMOUS_DOWNLOAD_TEXT
+      );
+    verify(mockActionMenu)
+      .setActionListener(Action.CHANGE_OPEN_DATA, controller);
+  }
+
+  @Test
+  public void testConfigureChangeOpenDataWhenOpenData() {
+    configureAsACTMember(true);
+
+    verify(mockActionMenu).setActionVisible(Action.CHANGE_OPEN_DATA, true);
+    verify(mockActionMenu)
+      .setActionText(
+        Action.CHANGE_OPEN_DATA,
+        EntityActionControllerImpl.DISALLOW_ANONYMOUS_DOWNLOAD_TEXT
+      );
+  }
+
+  @Test
+  public void testConfigureChangeOpenDataShownForOpenDataEntityTypes() {
+    List<Entity> openDataEntityTypes = Arrays.asList(
+      new FileEntity(),
+      new TableEntity(),
+      new RecordSet(),
+      new DockerRepository()
+    );
+    for (Entity entity : openDataEntityTypes) {
+      reset(mockActionMenu);
+      entity.setId(entityId);
+      entityBundle.setEntity(entity);
+
+      configureAsACTMember(false);
+
+      verify(mockActionMenu).setActionVisible(Action.CHANGE_OPEN_DATA, true);
+      verify(mockActionMenu)
+        .setActionListener(Action.CHANGE_OPEN_DATA, controller);
+    }
+  }
+
+  @Test
+  public void testConfigureChangeOpenDataHiddenForOtherEntityTypes() {
+    List<Entity> otherEntityTypes = Arrays.asList(
+      new Folder(),
+      new Link(),
+      new Dataset(),
+      new DatasetCollection(),
+      mockEntityView,
+      new SubmissionView(),
+      new MaterializedView(),
+      new VirtualTable()
+    );
+    for (Entity entity : otherEntityTypes) {
+      reset(mockActionMenu);
+      entity.setId(entityId);
+      entityBundle.setEntity(entity);
+
+      configureAsACTMember(false);
+
+      verify(mockActionMenu).setActionVisible(Action.CHANGE_OPEN_DATA, false);
+      verify(mockActionMenu, never())
+        .setActionVisible(Action.CHANGE_OPEN_DATA, true);
+    }
+  }
+
+  @Test
+  public void testOnChangeOpenDataMarksOpenDataOnlyAfterConfirmation() {
+    configureAsACTMember(false);
+    when(
+      mockSynapseJavascriptClient.changeEntityDataType(
+        entityId,
+        DataType.OPEN_DATA
+      )
+    )
+      .thenReturn(getDoneFuture(null));
+    ArgumentCaptor<Callback> confirmCaptor = ArgumentCaptor.forClass(
+      Callback.class
+    );
+
+    controller.onAction(Action.CHANGE_OPEN_DATA, null);
+
+    verify(mockPopupUtils)
+      .showConfirmDialog(
+        eq(EntityActionControllerImpl.ALLOW_ANONYMOUS_DOWNLOAD_CONFIRM_TITLE),
+        contains(entityId),
+        confirmCaptor.capture()
+      );
+    verify(mockSynapseJavascriptClient, never())
+      .changeEntityDataType(anyString(), any(DataType.class));
+
+    confirmCaptor.getValue().invoke();
+
+    verify(mockSynapseJavascriptClient)
+      .changeEntityDataType(entityId, DataType.OPEN_DATA);
+    verify(mockView).showSuccess(anyString());
+    verify(mockEventBus).fireEvent(any(EntityUpdatedEvent.class));
+  }
+
+  @Test
+  public void testOnChangeOpenDataRemovesOpenData() {
+    configureAsACTMember(true);
+    when(
+      mockSynapseJavascriptClient.changeEntityDataType(
+        entityId,
+        DataType.SENSITIVE_DATA
+      )
+    )
+      .thenReturn(getDoneFuture(null));
+    ArgumentCaptor<Callback> confirmCaptor = ArgumentCaptor.forClass(
+      Callback.class
+    );
+
+    controller.onAction(Action.CHANGE_OPEN_DATA, null);
+    verify(mockPopupUtils)
+      .showConfirmDialog(
+        eq(
+          EntityActionControllerImpl.DISALLOW_ANONYMOUS_DOWNLOAD_CONFIRM_TITLE
+        ),
+        contains(entityId),
+        confirmCaptor.capture()
+      );
+    verify(mockSynapseJavascriptClient, never())
+      .changeEntityDataType(anyString(), any(DataType.class));
+
+    confirmCaptor.getValue().invoke();
+
+    verify(mockSynapseJavascriptClient)
+      .changeEntityDataType(entityId, DataType.SENSITIVE_DATA);
+    verify(mockView).showSuccess(anyString());
+    verify(mockEventBus).fireEvent(any(EntityUpdatedEvent.class));
+  }
+
+  @Test
+  public void testOnChangeOpenDataFailure() {
+    configureAsACTMember(false);
+    String error = "Must be a member of the ACT";
+    when(
+      mockSynapseJavascriptClient.changeEntityDataType(
+        entityId,
+        DataType.OPEN_DATA
+      )
+    )
+      .thenReturn(getFailedFuture(new Exception(error)));
+    ArgumentCaptor<Callback> confirmCaptor = ArgumentCaptor.forClass(
+      Callback.class
+    );
+
+    controller.onAction(Action.CHANGE_OPEN_DATA, null);
+    verify(mockPopupUtils)
+      .showConfirmDialog(anyString(), anyString(), confirmCaptor.capture());
+    confirmCaptor.getValue().invoke();
+
+    verify(mockView).showErrorMessage(error);
+    verify(mockEventBus, never()).fireEvent(any(EntityUpdatedEvent.class));
   }
 
   @Test

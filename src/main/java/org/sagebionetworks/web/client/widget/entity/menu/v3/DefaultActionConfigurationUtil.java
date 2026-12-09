@@ -129,6 +129,10 @@ public class DefaultActionConfigurationUtil {
         "Change User Access (ACT)"
       ),
       ActionConfiguration.create(
+        Action.CHANGE_OPEN_DATA,
+        "Allow Anonymous Download (ACT)"
+      ),
+      ActionConfiguration.create(
         Action.MANAGE_ACCESS_REQUIREMENTS,
         "Manage Access Requirements (ACT)"
       ),
