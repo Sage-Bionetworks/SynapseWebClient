@@ -4426,6 +4426,52 @@ public class EntityActionControllerImplTest {
   }
 
   @Test
+  public void testConfigureChangeOpenDataShownForOpenDataEntityTypes() {
+    List<Entity> openDataEntityTypes = Arrays.asList(
+      new FileEntity(),
+      new TableEntity(),
+      new RecordSet(),
+      new DockerRepository()
+    );
+    for (Entity entity : openDataEntityTypes) {
+      reset(mockActionMenu);
+      entity.setId(entityId);
+      entityBundle.setEntity(entity);
+
+      configureAsACTMember(false);
+
+      verify(mockActionMenu).setActionVisible(Action.CHANGE_OPEN_DATA, true);
+      verify(mockActionMenu)
+        .setActionListener(Action.CHANGE_OPEN_DATA, controller);
+    }
+  }
+
+  @Test
+  public void testConfigureChangeOpenDataHiddenForOtherEntityTypes() {
+    List<Entity> otherEntityTypes = Arrays.asList(
+      new Folder(),
+      new Link(),
+      new Dataset(),
+      new DatasetCollection(),
+      mockEntityView,
+      new SubmissionView(),
+      new MaterializedView(),
+      new VirtualTable()
+    );
+    for (Entity entity : otherEntityTypes) {
+      reset(mockActionMenu);
+      entity.setId(entityId);
+      entityBundle.setEntity(entity);
+
+      configureAsACTMember(false);
+
+      verify(mockActionMenu).setActionVisible(Action.CHANGE_OPEN_DATA, false);
+      verify(mockActionMenu, never())
+        .setActionVisible(Action.CHANGE_OPEN_DATA, true);
+    }
+  }
+
+  @Test
   public void testOnChangeOpenDataMarksOpenDataOnlyAfterConfirmation() {
     configureAsACTMember(false);
     when(

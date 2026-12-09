@@ -1180,17 +1180,19 @@ public class EntityActionControllerImpl
                 Action.APPROVE_USER_ACCESS,
                 EntityActionControllerImpl.this
               );
-              actionMenu.setActionVisible(Action.CHANGE_OPEN_DATA, true);
-              actionMenu.setActionText(
-                Action.CHANGE_OPEN_DATA,
-                Boolean.TRUE.equals(permissions.getIsEntityOpenData())
-                  ? DISALLOW_ANONYMOUS_DOWNLOAD_TEXT
-                  : ALLOW_ANONYMOUS_DOWNLOAD_TEXT
-              );
-              actionMenu.setActionListener(
-                Action.CHANGE_OPEN_DATA,
-                EntityActionControllerImpl.this
-              );
+              if (isOpenDataApplicable(entityBundle.getEntity())) {
+                actionMenu.setActionVisible(Action.CHANGE_OPEN_DATA, true);
+                actionMenu.setActionText(
+                  Action.CHANGE_OPEN_DATA,
+                  Boolean.TRUE.equals(permissions.getIsEntityOpenData())
+                    ? DISALLOW_ANONYMOUS_DOWNLOAD_TEXT
+                    : ALLOW_ANONYMOUS_DOWNLOAD_TEXT
+                );
+                actionMenu.setActionListener(
+                  Action.CHANGE_OPEN_DATA,
+                  EntityActionControllerImpl.this
+                );
+              }
               actionMenu.setActionVisible(
                 Action.MANAGE_ACCESS_REQUIREMENTS,
                 true
@@ -1212,6 +1214,16 @@ public class EntityActionControllerImpl
       return future;
     }
     return getDoneFuture(null);
+  }
+
+  // Synapse only consults the OPEN_DATA data type when deciding downloads of these entity types.
+  private static boolean isOpenDataApplicable(Entity entity) {
+    return (
+      entity instanceof FileEntity ||
+      entity instanceof TableEntity ||
+      entity instanceof RecordSet ||
+      entity instanceof DockerRepository
+    );
   }
 
   public void onSelectChallengeTeam(String id) {
@@ -2290,9 +2302,7 @@ public class EntityActionControllerImpl
         "This marks the " +
         entityDisplay +
         " as Open Data: anyone who can view it will be able to download it, including anonymous users if it is shared with the public. " +
-        "Access requirements still apply. This changes only this " +
-        entityTypeDisplay +
-        ", not the items it contains, and replaces its current data type (including any aggregate data configuration). " +
+        "Access requirements still apply. This replaces its current data type (including any aggregate data configuration). " +
         "Never allow anonymous download of sensitive data.",
         () ->
           changeEntityDataType(
