@@ -22,6 +22,7 @@ import org.sagebionetworks.schema.adapter.JSONObjectAdapter;
 import org.sagebionetworks.web.client.jsinterop.SynapseSessionManagerJs;
 import org.sagebionetworks.web.client.mvp.AppActivityMapper;
 import org.sagebionetworks.web.client.mvp.AppPlaceHistoryMapper;
+import org.sagebionetworks.web.client.mvp.ReactFeatureActivityMapper;
 import org.sagebionetworks.web.client.utils.Callback;
 import org.sagebionetworks.web.client.widget.footer.Footer;
 import org.sagebionetworks.web.client.widget.header.Header;
@@ -132,7 +133,10 @@ public class Portal implements EntryPoint {
                             null
                           );
                         ActivityManager activityManager = new ActivityManager(
-                          activityMapper,
+                          new ReactFeatureActivityMapper(
+                            activityMapper,
+                            placeController
+                          ),
                           eventBus
                         );
                         activityManager.setDisplay(appWidget);

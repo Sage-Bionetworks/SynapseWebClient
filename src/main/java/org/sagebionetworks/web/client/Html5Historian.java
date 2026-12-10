@@ -41,7 +41,7 @@ public class Html5Historian
 
   @Override
   public void newItem(String token, boolean issueEvent) {
-    if (getToken().equals(token)) { // not sure if this is needed, but just in case
+    if (isShown(token, getToken(), Window.Location.getQueryString(), true)) {
       return;
     }
     pushState("/" + token);
@@ -50,8 +50,19 @@ public class Html5Historian
     }
   }
 
+  /**
+   * Pushes the token as the whole URL. Unlike {@link #newItem(String, boolean)}, a token without a query string
+   * removes the current one (e.g. SRC clearing its search params).
+   */
+  public void pushItem(String token) {
+    if (!isShown(token, getToken(), Window.Location.getQueryString(), false)) {
+      pushState("/" + token);
+    }
+  }
+
   public void replaceItem(String token, boolean issueEvent) {
-    if (getToken().equals(token)) { // not sure if this is needed, but just in case
+    // Compares the query string too, so a replace can remove it (e.g. SRC clearing its search params).
+    if (isShown(token, getToken(), Window.Location.getQueryString(), false)) {
       return;
     }
     replaceState("/" + token);
@@ -76,15 +87,36 @@ public class Html5Historian
     });
   }-*/;
 
+  /**
+   * Whether a URL with this path (as {@link #getToken()}) and query string ("" or e.g. "?a=1") shows the token. With
+   * keepQuery, as for {@link #newItem(String, boolean)}, a token without a query string leaves the URL's one alone
+   * (e.g. SRC's ?replyId=), since GWT makes tokens from the path alone; without it, the token is the whole URL.
+   */
+  public static boolean isShown(
+    String token,
+    String path,
+    String query,
+    boolean keepQuery
+  ) {
+    boolean isPathOnly = keepQuery && !token.contains("?");
+    return (isPathOnly ? path : path + query).equals(token);
+  }
+
   private void onPopState() {
     ValueChangeEvent.fire(this, getToken());
   }
 
+  /**
+   * pushState and replaceState fire no popstate, so this tells SRC's GwtRouter (LOCATION_CHANGE_EVENT) that the URL
+   * changed, e.g. when GWT handles a click on a link inside a React feature.
+   */
   private native void pushState(String url) /*-{
     $wnd.history.pushState(null, $doc.title, url);
+    $wnd.dispatchEvent(new CustomEvent('swc:locationchange', { detail: { replace: false } }));
   }-*/;
 
   private native void replaceState(String url) /*-{
-      $wnd.history.replaceState(null, $doc.title, url);
+    $wnd.history.replaceState(null, $doc.title, url);
+    $wnd.dispatchEvent(new CustomEvent('swc:locationchange', { detail: { replace: true } }));
   }-*/;
 }

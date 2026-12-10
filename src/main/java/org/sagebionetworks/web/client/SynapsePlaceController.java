@@ -29,6 +29,7 @@ public class SynapsePlaceController extends PlaceController {
   private final PlaceHistoryMapper historyMapper;
   private final Historian historian;
   private Place where = Place.NOWHERE;
+  private Place placeBeforeChange = Place.NOWHERE;
 
   public SynapsePlaceController(
     EventBus eventBus,
@@ -54,13 +55,24 @@ public class SynapsePlaceController extends PlaceController {
     // handlers of a place change see the new place.
     eventBus.addHandler(
       PlaceChangeEvent.TYPE,
-      event -> where = event.getNewPlace()
+      event -> {
+        placeBeforeChange = where;
+        where = event.getNewPlace();
+      }
     );
   }
 
   @Override
   public Place getWhere() {
     return where;
+  }
+
+  /**
+   * While a place change is handled, the place that was shown before it. {@link Place#NOWHERE} while the current place
+   * is shown again ({@link #showAgain(Place)}), which reloads the page, so nothing of the page shown before is kept.
+   */
+  public Place getPlaceBeforeChange() {
+    return placeBeforeChange;
   }
 
   /**
@@ -94,6 +106,8 @@ public class SynapsePlaceController extends PlaceController {
     eventBus.fireEvent(request);
     String warning = request.getWarning();
     if (warning == null || delegate.confirm(warning)) {
+      // The place change handler copies where into placeBeforeChange; NOWHERE keeps nothing of the page shown before
+      where = Place.NOWHERE;
       eventBus.fireEvent(new PlaceChangeEvent(place));
     }
   }

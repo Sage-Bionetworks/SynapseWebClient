@@ -484,7 +484,8 @@ public class GlobalApplicationStateImpl implements GlobalApplicationState {
       placeToken = DEFAULT_REFRESH_PLACE;
     }
     Place currentPlace = appPlaceHistoryMapper.getPlace(placeToken);
-    getPlaceChanger().goTo(currentPlace);
+    // A reload: showAgain restarts the page even where a place change would keep it (a React feature's page).
+    placeController.showAgain(currentPlace);
   }
 
   @Override
@@ -656,6 +657,7 @@ public class GlobalApplicationStateImpl implements GlobalApplicationState {
   @Override
   public void init(final Callback finalCallback) {
     view.initGlobalViewProperties();
+    view.exportReactNavigator(this);
 
     // SRC endpoints are already initialized by Portal.java before this is called.
 
@@ -746,6 +748,29 @@ public class GlobalApplicationStateImpl implements GlobalApplicationState {
       }
     }
     return false;
+  }
+
+  @Override
+  public void navigateFromReact(String path, boolean replace) {
+    String placeToken = StringUtils.getGWTPlaceTokenFromURL(path);
+    Place place = placeToken == null
+      ? null
+      : getAppPlaceHistoryMapper().getPlace(placeToken);
+    if (place == null) {
+      gwt.assignThisWindowWith(path);
+    } else if (replace) {
+      replaceCurrentPlace(place);
+    } else {
+      // Not getPlaceChanger(), which reloads the page for the place already shown. A push from React to that place
+      // changes only the query string, e.g. clearing a filter (places made from the URL's path have none).
+      placeController.goTo(place);
+      boolean isShowingPlace = place.equals(placeController.getWhere());
+      if (isShowingPlace) {
+        // GWT writes the place's token, which keeps the URL's query string when the token has none; a push that
+        // removes the query string must still remove it. Not shown: the user chose to stay.
+        gwt.pushItem(getAppPlaceHistoryMapper().getToken(place));
+      }
+    }
   }
 
   @Override

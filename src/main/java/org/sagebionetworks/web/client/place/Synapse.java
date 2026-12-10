@@ -6,7 +6,7 @@ import com.google.gwt.place.shared.Prefix;
 import java.util.LinkedList;
 import org.sagebionetworks.web.client.StringUtils;
 
-public class Synapse extends Place {
+public class Synapse extends Place implements ReactRoutedPlace {
 
   public static final String DOT_REGEX = "\\.";
   public static final String DELIMITER = "/";
@@ -21,8 +21,19 @@ public class Synapse extends Place {
   private boolean isDraftRequested;
 
   public Synapse(String token) {
-    // SWC-6646: strip any trailing ',' or '.'
-    this.synapsePlaceToken = token.replaceAll("[,\\.]+$", "");
+    // SWC-6646: strip any trailing ',' or '.' (from the path, not from a query string such as React's ?taskIds=1,2)
+    int queryStart = token.indexOf('?');
+    int pathEnd = queryStart < 0 ? token.length() : queryStart;
+    int strippedPathEnd = pathEnd;
+    while (
+      strippedPathEnd > 0 &&
+      (token.charAt(strippedPathEnd - 1) == ',' ||
+        token.charAt(strippedPathEnd - 1) == '.')
+    ) {
+      strippedPathEnd--;
+    }
+    this.synapsePlaceToken =
+      token.substring(0, strippedPathEnd) + token.substring(pathEnd);
     area = null;
     areaToken = null;
     String[] tokensArray = synapsePlaceToken.split(DELIMITER);
@@ -66,7 +77,11 @@ public class Synapse extends Place {
 
     if (nextToken != null) {
       try {
-        area = EntityArea.valueOf(nextToken.toUpperCase());
+        // The area may be followed by a query string, e.g. the Metadata tab's "metadata?assignedToMe=true"
+        area =
+          EntityArea.valueOf(
+            ReactRoutedPlace.firstSegment(nextToken).toUpperCase()
+          );
       } catch (Exception e) {
         // invalid entity area, ignore
       }
@@ -176,6 +191,17 @@ public class Synapse extends Place {
 
   public boolean isDraftRequested() {
     return isDraftRequested;
+  }
+
+  @Override
+  public String getReactFeatureRoot() {
+    // The Metadata tab shows MetadataTasksPage, which routes below the tab's URL.
+    if (area != EntityArea.METADATA) {
+      return null;
+    }
+    // Not "+ versionNumber": compiled by GWT, an unset field concatenates as "undefined", and a set null as "null".
+    String version = versionNumber == null ? "" : "." + versionNumber;
+    return entityId + version + "/" + area;
   }
 
   public Synapse.EntityArea getArea() {

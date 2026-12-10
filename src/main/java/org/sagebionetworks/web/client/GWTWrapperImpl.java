@@ -185,6 +185,11 @@ public class GWTWrapperImpl implements GWTWrapper {
   }
 
   @Override
+  public void pushItem(String historyToken) {
+    historian.pushItem(historyToken);
+  }
+
+  @Override
   public String getCurrentHistoryToken() {
     return historian.getToken();
   }

@@ -57,6 +57,9 @@ public interface GWTWrapper {
 
   void replaceItem(String historyToken, boolean issueEvent);
 
+  /** See {@link Html5Historian#pushItem(String)}. */
+  void pushItem(String historyToken);
+
   String getCurrentHistoryToken();
 
   ServiceDefTarget asServiceDefTarget(Object service);
