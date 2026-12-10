@@ -114,6 +114,9 @@ public class GWTStub implements GWTWrapper {
   public void replaceItem(String historyToken, boolean issueEvent) {}
 
   @Override
+  public void pushItem(String historyToken) {}
+
+  @Override
   public String getCurrentHistoryToken() {
     return null;
   }

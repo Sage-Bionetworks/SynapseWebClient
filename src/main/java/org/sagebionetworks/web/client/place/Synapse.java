@@ -66,7 +66,11 @@ public class Synapse extends Place implements ReactRoutedPlace {
 
     if (nextToken != null) {
       try {
-        area = EntityArea.valueOf(nextToken.toUpperCase());
+        // The area may be followed by a query string, e.g. the Metadata tab's "metadata?assignedToMe=true"
+        area =
+          EntityArea.valueOf(
+            ReactRoutedPlace.firstSegment(nextToken).toUpperCase()
+          );
       } catch (Exception e) {
         // invalid entity area, ignore
       }
@@ -181,7 +185,9 @@ public class Synapse extends Place implements ReactRoutedPlace {
   @Override
   public String getReactFeatureRoot() {
     // The Metadata tab shows MetadataTasksPage, which routes below the tab's URL.
-    return area == EntityArea.METADATA ? entityId + "/" + versionNumber : null;
+    return area == EntityArea.METADATA
+      ? entityId + "/" + versionNumber + "/" + area
+      : null;
   }
 
   public Synapse.EntityArea getArea() {

@@ -762,6 +762,11 @@ public class GlobalApplicationStateImpl implements GlobalApplicationState {
       replaceCurrentPlace(place);
     } else {
       getPlaceChanger().goTo(place);
+      if (place.equals(placeController.getWhere())) {
+        // GWT writes the place's token, which keeps the URL's query string when the token has none; a push that
+        // removes the query string (e.g. SRC clearing its last search param) must still remove it.
+        gwt.pushItem(appPlaceHistoryMapper.getToken(place));
+      }
     }
   }
 

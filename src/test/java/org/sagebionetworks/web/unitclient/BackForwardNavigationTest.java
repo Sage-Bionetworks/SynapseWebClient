@@ -98,6 +98,12 @@ public class BackForwardNavigationTest {
       })
       .when(mockGWT)
       .replaceItem(anyString(), anyBoolean());
+    doAnswer(invocation -> {
+        history.pushItem(invocation.getArgument(0));
+        return null;
+      })
+      .when(mockGWT)
+      .pushItem(anyString());
     PortalGinInjector mockGinInjector = mock(PortalGinInjector.class);
     when(mockGinInjector.getHeader()).thenReturn(mock(Header.class));
     globalApplicationState =
@@ -140,8 +146,8 @@ public class BackForwardNavigationTest {
   /** Loads the app at this URL */
   void load(String token) {
     history.load(token);
-    // as PlaceHistoryHandler.handleCurrentHistory does
-    placeController.goTo(new FakeHistoryMapper().getPlace(token));
+    // as PlaceHistoryHandler.handleCurrentHistory does, from the URL's path
+    placeController.goTo(new FakeHistoryMapper().getPlace(history.getToken()));
     shownPlaces.clear();
   }
 
@@ -402,6 +408,64 @@ public class BackForwardNavigationTest {
     assertEquals(Arrays.asList(), shownPlaces);
   }
 
+  static final Synapse METADATA = new Synapse("syn123/metadata");
+
+  @Test
+  public void testReactSearchParamsStayOnTheMetadataTab() {
+    load("Synapse:syn123/metadata");
+
+    globalApplicationState.navigateFromReact(
+      "/Synapse:syn123/metadata?assignedToMe=true",
+      false
+    );
+
+    assertEquals(
+      Synapse.EntityArea.METADATA,
+      ((Synapse) placeController.getWhere()).getArea()
+    );
+    assertEquals(
+      Arrays.asList(
+        "Synapse:syn123/metadata",
+        "Synapse:syn123/metadata?assignedToMe=true"
+      ),
+      history.entries
+    );
+  }
+
+  @Test
+  public void testReactPushRemovesTheLastSearchParam() {
+    load("Synapse:syn123/metadata?assignedToMe=true");
+
+    globalApplicationState.navigateFromReact("/Synapse:syn123/metadata", false);
+
+    assertEquals(METADATA, placeController.getWhere());
+    assertEquals(
+      Arrays.asList(
+        "Synapse:syn123/metadata?assignedToMe=true",
+        "Synapse:syn123/metadata"
+      ),
+      history.entries
+    );
+  }
+
+  @Test
+  public void testReactPushDeclinedByUnsavedChangesKeepsTheSearchParam() {
+    load("Synapse:syn123/metadata?assignedToMe=true");
+    globalApplicationState.navigateFromReact(
+      "/Synapse:syn123/metadata?assignedToMe=true&taskIds=1",
+      false
+    );
+    mayStopWarning = "unsaved changes";
+    when(mockDelegate.confirm(mayStopWarning)).thenReturn(false);
+
+    globalApplicationState.navigateFromReact("/Synapse:syn123/metadata", false);
+
+    assertEquals(
+      "Synapse:syn123/metadata?assignedToMe=true&taskIds=1",
+      history.getTokenWithQuery()
+    );
+  }
+
   /** Maps the places these tests use, as the generated AppPlaceHistoryMapper does */
   static class FakeHistoryMapper implements AppPlaceHistoryMapper {
 
@@ -440,7 +504,8 @@ public class BackForwardNavigationTest {
 
   /**
    * A browser's session history: pushing drops the entries after the current one, and Back/Forward move through the
-   * entries and fire popstate, as {@link org.sagebionetworks.web.client.Html5Historian} does.
+   * entries and fire popstate. Entries are URLs with their query string; the token is the path, and pushes and
+   * replaces compare as {@link org.sagebionetworks.web.client.Html5Historian} does.
    */
   static class FakeBrowserHistory
     implements PlaceHistoryHandler.Historian, HasValueChangeHandlers<String> {
@@ -469,16 +534,30 @@ public class BackForwardNavigationTest {
       entries.set(index, token);
     }
 
-    @Override
-    public String getToken() {
+    void pushItem(String token) {
+      if (!token.equals(getTokenWithQuery())) {
+        push(token);
+      }
+    }
+
+    String getTokenWithQuery() {
       return entries.get(index);
     }
 
     @Override
+    public String getToken() {
+      return getTokenWithQuery().split("\\?", 2)[0];
+    }
+
+    @Override
     public void newItem(String token, boolean issueEvent) {
-      if (token.equals(getToken())) {
-        return;
+      String current = token.contains("?") ? getTokenWithQuery() : getToken();
+      if (!token.equals(current)) {
+        push(token);
       }
+    }
+
+    private void push(String token) {
       entries.subList(index + 1, entries.size()).clear();
       entries.add(token);
       index++;

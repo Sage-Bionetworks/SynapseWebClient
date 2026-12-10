@@ -71,6 +71,17 @@ public class ReactRoutedPlaceTest {
   }
 
   @Test
+  public void testMetadataTabWithSearchParams() {
+    Synapse place = new Synapse("syn123/metadata?assignedToMe=true");
+
+    assertEquals(EntityArea.METADATA, place.getArea());
+    assertEquals("syn123/metadata?assignedToMe=true", place.toToken());
+    assertTrue(
+      ReactRoutedPlace.isSameReactFeature(new Synapse("syn123/metadata"), place)
+    );
+  }
+
+  @Test
   public void testOtherEntityTabsAreNotRoutedFeatures() {
     assertNull(
       new Synapse("syn123", null, EntityArea.FILES, "").getReactFeatureRoot()

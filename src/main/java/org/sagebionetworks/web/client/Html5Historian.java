@@ -42,10 +42,7 @@ public class Html5Historian
   @Override
   public void newItem(String token, boolean issueEvent) {
     // A token without a query string leaves the current one alone (e.g. SRC's ?replyId=), as before tokens had one.
-    String current = Window.Location.getPath().substring(1);
-    if (token.contains("?")) {
-      current += Window.Location.getQueryString();
-    }
+    String current = token.contains("?") ? getTokenWithQuery() : getToken();
     if (current.equals(token)) {
       return;
     }
@@ -55,9 +52,19 @@ public class Html5Historian
     }
   }
 
+  /**
+   * Pushes the token as the whole URL. Unlike {@link #newItem(String, boolean)}, a token without a query string
+   * removes the current one (e.g. SRC clearing its search params).
+   */
+  public void pushItem(String token) {
+    if (!getTokenWithQuery().equals(token)) {
+      pushState("/" + token);
+    }
+  }
+
   public void replaceItem(String token, boolean issueEvent) {
     // Compares the query string too, so a replace can remove it (e.g. SRC clearing its search params).
-    if ((getToken() + Window.Location.getQueryString()).equals(token)) {
+    if (getTokenWithQuery().equals(token)) {
       return;
     }
     replaceState("/" + token);
@@ -81,6 +88,10 @@ public class Html5Historian
       }
     });
   }-*/;
+
+  private String getTokenWithQuery() {
+    return getToken() + Window.Location.getQueryString();
+  }
 
   private void onPopState() {
     ValueChangeEvent.fire(this, getToken());

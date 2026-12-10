@@ -30,7 +30,6 @@ public class SynapsePlaceController extends PlaceController {
   private final Historian historian;
   private Place where = Place.NOWHERE;
   private Place placeBeforeChange = Place.NOWHERE;
-  private boolean isShowingAgain = false;
 
   public SynapsePlaceController(
     EventBus eventBus,
@@ -57,7 +56,7 @@ public class SynapsePlaceController extends PlaceController {
     eventBus.addHandler(
       PlaceChangeEvent.TYPE,
       event -> {
-        placeBeforeChange = isShowingAgain ? Place.NOWHERE : where;
+        placeBeforeChange = where;
         where = event.getNewPlace();
       }
     );
@@ -107,12 +106,9 @@ public class SynapsePlaceController extends PlaceController {
     eventBus.fireEvent(request);
     String warning = request.getWarning();
     if (warning == null || delegate.confirm(warning)) {
-      isShowingAgain = true;
-      try {
-        eventBus.fireEvent(new PlaceChangeEvent(place));
-      } finally {
-        isShowingAgain = false;
-      }
+      // Nothing of the page shown before is kept (see getPlaceBeforeChange)
+      where = Place.NOWHERE;
+      eventBus.fireEvent(new PlaceChangeEvent(place));
     }
   }
 
