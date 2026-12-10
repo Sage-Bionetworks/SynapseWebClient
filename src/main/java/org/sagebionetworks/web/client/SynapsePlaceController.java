@@ -106,7 +106,7 @@ public class SynapsePlaceController extends PlaceController {
     eventBus.fireEvent(request);
     String warning = request.getWarning();
     if (warning == null || delegate.confirm(warning)) {
-      // Nothing of the page shown before is kept (see getPlaceBeforeChange)
+      // The place change handler copies where into placeBeforeChange; NOWHERE keeps nothing of the page shown before
       where = Place.NOWHERE;
       eventBus.fireEvent(new PlaceChangeEvent(place));
     }

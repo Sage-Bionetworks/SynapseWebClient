@@ -1,6 +1,7 @@
 package org.sagebionetworks.web.unitclient;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
@@ -29,6 +30,7 @@ import org.sagebionetworks.web.client.DateTimeUtils;
 import org.sagebionetworks.web.client.GWTWrapper;
 import org.sagebionetworks.web.client.GlobalApplicationStateImpl;
 import org.sagebionetworks.web.client.GlobalApplicationStateView;
+import org.sagebionetworks.web.client.Html5Historian;
 import org.sagebionetworks.web.client.OneSageUtils;
 import org.sagebionetworks.web.client.PortalGinInjector;
 import org.sagebionetworks.web.client.StackConfigServiceAsync;
@@ -42,6 +44,7 @@ import org.sagebionetworks.web.client.cookie.CookieProvider;
 import org.sagebionetworks.web.client.mvp.AppPlaceHistoryMapper;
 import org.sagebionetworks.web.client.place.Home;
 import org.sagebionetworks.web.client.place.Profile;
+import org.sagebionetworks.web.client.place.ReactRoutedPlace;
 import org.sagebionetworks.web.client.place.Synapse;
 import org.sagebionetworks.web.client.place.Synapse.ProfileArea;
 import org.sagebionetworks.web.client.widget.header.Header;
@@ -423,6 +426,7 @@ public class BackForwardNavigationTest {
       Synapse.EntityArea.METADATA,
       ((Synapse) placeController.getWhere()).getArea()
     );
+    assertKeptTheFeature();
     assertEquals(
       Arrays.asList(
         "Synapse:syn123/metadata",
@@ -433,12 +437,37 @@ public class BackForwardNavigationTest {
   }
 
   @Test
-  public void testReactPushRemovesTheLastSearchParam() {
-    load("Synapse:syn123/metadata?assignedToMe=true");
+  public void testReactPushRemovesTheLastSearchParamAndKeepsThePage() {
+    load("Synapse:syn123/metadata");
+    globalApplicationState.navigateFromReact(
+      "/Synapse:syn123/metadata?assignedToMe=true",
+      false
+    );
 
     globalApplicationState.navigateFromReact("/Synapse:syn123/metadata", false);
 
     assertEquals(METADATA, placeController.getWhere());
+    assertKeptTheFeature();
+    assertEquals(
+      Arrays.asList(
+        "Synapse:syn123/metadata",
+        "Synapse:syn123/metadata?assignedToMe=true",
+        "Synapse:syn123/metadata"
+      ),
+      history.entries
+    );
+  }
+
+  @Test
+  public void testReactPushRemovesASearchParamTheUrlWasOpenedWith() {
+    // The place made from the URL's path is the place React pushes, so only the URL changes: no reload, no prompt
+    load("Synapse:syn123/metadata?assignedToMe=true");
+    mayStopWarning = "unsaved changes";
+
+    globalApplicationState.navigateFromReact("/Synapse:syn123/metadata", false);
+
+    assertEquals(Arrays.asList(), shownPlaces);
+    verify(mockDelegate, never()).confirm(anyString());
     assertEquals(
       Arrays.asList(
         "Synapse:syn123/metadata?assignedToMe=true",
@@ -446,6 +475,23 @@ public class BackForwardNavigationTest {
       ),
       history.entries
     );
+  }
+
+  @Test
+  public void testReactPushAfterBackRemovesTheSearchParamAndKeepsThePage() {
+    load("Synapse:syn123/metadata");
+    globalApplicationState.navigateFromReact(
+      "/Synapse:syn123/metadata?assignedToMe=true",
+      false
+    );
+    globalApplicationState.navigateFromReact("/Synapse:syn123/metadata", false);
+    history.back();
+    shownPlaces.clear();
+
+    globalApplicationState.navigateFromReact("/Synapse:syn123/metadata", false);
+
+    assertEquals(Arrays.asList(), shownPlaces);
+    assertEquals("Synapse:syn123/metadata", history.getTokenWithQuery());
   }
 
   @Test
@@ -463,6 +509,16 @@ public class BackForwardNavigationTest {
     assertEquals(
       "Synapse:syn123/metadata?assignedToMe=true&taskIds=1",
       history.getTokenWithQuery()
+    );
+  }
+
+  /** As ReactFeatureActivityMapper decides: the place change kept the page of the feature shown */
+  void assertKeptTheFeature() {
+    assertTrue(
+      ReactRoutedPlace.isSameReactFeature(
+        placeController.getPlaceBeforeChange(),
+        placeController.getWhere()
+      )
     );
   }
 
@@ -504,8 +560,8 @@ public class BackForwardNavigationTest {
 
   /**
    * A browser's session history: pushing drops the entries after the current one, and Back/Forward move through the
-   * entries and fire popstate. Entries are URLs with their query string; the token is the path, and pushes and
-   * replaces compare as {@link org.sagebionetworks.web.client.Html5Historian} does.
+   * entries and fire popstate. Entries are URLs with their query string; the token is the path, and pushes compare
+   * with {@link Html5Historian#isShown}.
    */
   static class FakeBrowserHistory
     implements PlaceHistoryHandler.Historian, HasValueChangeHandlers<String> {
@@ -535,13 +591,17 @@ public class BackForwardNavigationTest {
     }
 
     void pushItem(String token) {
-      if (!token.equals(getTokenWithQuery())) {
+      if (!Html5Historian.isShown(token, getToken(), getQuery(), false)) {
         push(token);
       }
     }
 
     String getTokenWithQuery() {
       return entries.get(index);
+    }
+
+    private String getQuery() {
+      return getTokenWithQuery().substring(getToken().length());
     }
 
     @Override
@@ -551,8 +611,7 @@ public class BackForwardNavigationTest {
 
     @Override
     public void newItem(String token, boolean issueEvent) {
-      String current = token.contains("?") ? getTokenWithQuery() : getToken();
-      if (!token.equals(current)) {
+      if (!Html5Historian.isShown(token, getToken(), getQuery(), true)) {
         push(token);
       }
     }

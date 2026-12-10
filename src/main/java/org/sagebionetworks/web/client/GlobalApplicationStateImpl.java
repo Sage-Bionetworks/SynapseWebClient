@@ -761,11 +761,14 @@ public class GlobalApplicationStateImpl implements GlobalApplicationState {
     } else if (replace) {
       replaceCurrentPlace(place);
     } else {
-      getPlaceChanger().goTo(place);
-      if (place.equals(placeController.getWhere())) {
+      // Not getPlaceChanger(), which reloads the page for the place already shown. A push from React to that place
+      // changes only the query string, e.g. clearing a filter (places made from the URL's path have none).
+      placeController.goTo(place);
+      boolean isShowingPlace = place.equals(placeController.getWhere());
+      if (isShowingPlace) {
         // GWT writes the place's token, which keeps the URL's query string when the token has none; a push that
-        // removes the query string (e.g. SRC clearing its last search param) must still remove it.
-        gwt.pushItem(appPlaceHistoryMapper.getToken(place));
+        // removes the query string must still remove it. Not shown: the user chose to stay.
+        gwt.pushItem(getAppPlaceHistoryMapper().getToken(place));
       }
     }
   }

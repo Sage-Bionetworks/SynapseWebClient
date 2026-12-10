@@ -41,9 +41,7 @@ public class Html5Historian
 
   @Override
   public void newItem(String token, boolean issueEvent) {
-    // A token without a query string leaves the current one alone (e.g. SRC's ?replyId=), as before tokens had one.
-    String current = token.contains("?") ? getTokenWithQuery() : getToken();
-    if (current.equals(token)) {
+    if (isShown(token, getToken(), Window.Location.getQueryString(), true)) {
       return;
     }
     pushState("/" + token);
@@ -57,14 +55,14 @@ public class Html5Historian
    * removes the current one (e.g. SRC clearing its search params).
    */
   public void pushItem(String token) {
-    if (!getTokenWithQuery().equals(token)) {
+    if (!isShown(token, getToken(), Window.Location.getQueryString(), false)) {
       pushState("/" + token);
     }
   }
 
   public void replaceItem(String token, boolean issueEvent) {
     // Compares the query string too, so a replace can remove it (e.g. SRC clearing its search params).
-    if (getTokenWithQuery().equals(token)) {
+    if (isShown(token, getToken(), Window.Location.getQueryString(), false)) {
       return;
     }
     replaceState("/" + token);
@@ -89,8 +87,19 @@ public class Html5Historian
     });
   }-*/;
 
-  private String getTokenWithQuery() {
-    return getToken() + Window.Location.getQueryString();
+  /**
+   * Whether a URL with this path (as {@link #getToken()}) and query string ("" or e.g. "?a=1") shows the token. With
+   * keepQuery, as for {@link #newItem(String, boolean)}, a token without a query string leaves the URL's one alone
+   * (e.g. SRC's ?replyId=), since GWT makes tokens from the path alone; without it, the token is the whole URL.
+   */
+  public static boolean isShown(
+    String token,
+    String path,
+    String query,
+    boolean keepQuery
+  ) {
+    boolean isPathOnly = keepQuery && !token.contains("?");
+    return (isPathOnly ? path : path + query).equals(token);
   }
 
   private void onPopState() {

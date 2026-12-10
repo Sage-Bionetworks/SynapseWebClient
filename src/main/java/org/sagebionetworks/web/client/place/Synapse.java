@@ -21,8 +21,11 @@ public class Synapse extends Place implements ReactRoutedPlace {
   private boolean isDraftRequested;
 
   public Synapse(String token) {
-    // SWC-6646: strip any trailing ',' or '.'
-    this.synapsePlaceToken = token.replaceAll("[,\\.]+$", "");
+    // SWC-6646: strip any trailing ',' or '.' (from the path, not from a query string such as React's ?taskIds=1,2)
+    String[] pathAndQuery = token.split("\\?", 2);
+    this.synapsePlaceToken =
+      pathAndQuery[0].replaceAll("[,\\.]+$", "") +
+      (pathAndQuery.length > 1 ? "?" + pathAndQuery[1] : "");
     area = null;
     areaToken = null;
     String[] tokensArray = synapsePlaceToken.split(DELIMITER);

@@ -79,6 +79,22 @@ public class ReactRoutedPlaceTest {
     assertTrue(
       ReactRoutedPlace.isSameReactFeature(new Synapse("syn123/metadata"), place)
     );
+    // The tab's own place, as EntityPageTop makes it, and a place parsed from React's URL
+    assertTrue(
+      ReactRoutedPlace.isSameReactFeature(
+        new Synapse("syn123", null, EntityArea.METADATA, null),
+        place
+      )
+    );
+  }
+
+  @Test
+  public void testTrailingCommaIsKeptInTheQueryString() {
+    assertEquals(
+      "syn123/metadata?taskIds=1,2,",
+      new Synapse("syn123/metadata?taskIds=1,2,").toToken()
+    );
+    assertEquals("syn123/metadata", new Synapse("syn123/metadata,").toToken());
   }
 
   @Test
