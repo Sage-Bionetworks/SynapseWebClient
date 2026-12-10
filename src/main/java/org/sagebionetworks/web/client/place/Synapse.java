@@ -22,10 +22,18 @@ public class Synapse extends Place implements ReactRoutedPlace {
 
   public Synapse(String token) {
     // SWC-6646: strip any trailing ',' or '.' (from the path, not from a query string such as React's ?taskIds=1,2)
-    String[] pathAndQuery = token.split("\\?", 2);
+    int queryStart = token.indexOf('?');
+    int pathEnd = queryStart < 0 ? token.length() : queryStart;
+    int strippedPathEnd = pathEnd;
+    while (
+      strippedPathEnd > 0 &&
+      (token.charAt(strippedPathEnd - 1) == ',' ||
+        token.charAt(strippedPathEnd - 1) == '.')
+    ) {
+      strippedPathEnd--;
+    }
     this.synapsePlaceToken =
-      pathAndQuery[0].replaceAll("[,\\.]+$", "") +
-      (pathAndQuery.length > 1 ? "?" + pathAndQuery[1] : "");
+      token.substring(0, strippedPathEnd) + token.substring(pathEnd);
     area = null;
     areaToken = null;
     String[] tokensArray = synapsePlaceToken.split(DELIMITER);

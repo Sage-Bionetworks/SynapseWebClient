@@ -416,7 +416,8 @@ public class GlobalApplicationStateImplTest {
 
   @Test
   public void testNavigateFromReactPushIsAPlaceChange() {
-    when(mockPlaceController.getWhere()).thenReturn(mock(Home.class));
+    Place homePlace = mock(Home.class);
+    when(mockPlaceController.getWhere()).thenReturn(homePlace);
     Place dashboardPlace = mock(Place.class);
     when(
       mockAppPlaceHistoryMapper.getPlace(

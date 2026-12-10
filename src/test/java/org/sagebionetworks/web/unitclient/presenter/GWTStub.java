@@ -114,7 +114,9 @@ public class GWTStub implements GWTWrapper {
   public void replaceItem(String historyToken, boolean issueEvent) {}
 
   @Override
-  public void pushItem(String historyToken) {}
+  public void pushItem(String historyToken) {
+    // No browser history in a JVM test.
+  }
 
   @Override
   public String getCurrentHistoryToken() {
