@@ -1,5 +1,6 @@
 package org.sagebionetworks.web.shared.exceptions;
 
+import java.util.List;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.http.HttpStatus;
@@ -14,7 +15,10 @@ import org.sagebionetworks.client.exceptions.SynapseNotFoundException;
 import org.sagebionetworks.client.exceptions.SynapseResultNotReadyException;
 import org.sagebionetworks.client.exceptions.SynapseServerException;
 import org.sagebionetworks.client.exceptions.SynapseServiceUnavailable;
+import org.sagebionetworks.client.exceptions.SynapseTableUnavailableException;
+import org.sagebionetworks.client.exceptions.SynapseTermsOfUseException;
 import org.sagebionetworks.client.exceptions.SynapseTooManyRequestsException;
+import org.sagebionetworks.client.exceptions.SynapseTwoFactorAuthRequiredException;
 import org.sagebionetworks.client.exceptions.SynapseUnauthorizedException;
 import org.sagebionetworks.client.exceptions.UnknownSynapseServerException;
 import org.sagebionetworks.repo.model.ErrorResponseCode;
@@ -24,13 +28,44 @@ public class ExceptionUtil {
   private static Log log = LogFactory.getLog(ExceptionUtil.class);
 
   /**
+   * Failures that are normal outcomes of using Synapse (missing or inaccessible resources, invalid input,
+   * async results that aren't ready yet), so they're logged at DEBUG.
+   */
+  private static final List<Class<? extends Throwable>> EXPECTED_FAILURES =
+    List.of(
+      SynapseBadRequestException.class,
+      SynapseUnauthorizedException.class,
+      SynapseForbiddenException.class,
+      SynapseNotFoundException.class,
+      SynapseConflictingUpdateException.class,
+      SynapseLockedException.class,
+      SynapseTermsOfUseException.class,
+      SynapseTwoFactorAuthRequiredException.class,
+      SynapseResultNotReadyException.class,
+      SynapseTableUnavailableException.class
+    );
+
+  public static boolean isExpectedFailure(Throwable ex) {
+    // Synapse uses this type for status codes without a dedicated exception (e.g. 409), so classify by status.
+    if (ex instanceof UnknownSynapseServerException) {
+      int status = ((UnknownSynapseServerException) ex).getStatusCode();
+      return status >= 400 && status < 500;
+    }
+    return EXPECTED_FAILURES.stream().anyMatch(type -> type.isInstance(ex));
+  }
+
+  /**
    * Provides a mapping from Synapse Java client exceptions to their GWT IsSerializable equivalents
    *
    * @param ex
    * @return
    */
   public static RestServiceException convertSynapseException(Throwable ex) {
-    log.error(ex);
+    if (isExpectedFailure(ex)) {
+      log.debug(ex);
+    } else {
+      log.error(ex);
+    }
     if (ex instanceof SynapseClientException && ex.getCause() != null) {
       ex = ex.getCause();
     }
