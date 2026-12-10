@@ -6,6 +6,7 @@ import javax.inject.Inject;
 import org.gwtbootstrap3.client.ui.constants.ButtonSize;
 import org.gwtbootstrap3.client.ui.constants.ButtonType;
 import org.sagebionetworks.repo.model.AccessRequirement;
+import org.sagebionetworks.repo.model.JsonSchemaAccessRequirement;
 import org.sagebionetworks.web.client.utils.CallbackP;
 import org.sagebionetworks.web.client.view.DivView;
 import org.sagebionetworks.web.client.widget.Button;
@@ -21,12 +22,21 @@ public class IntendedDataUseReportButton implements IsWidget {
     "Approved Intended Data Use Statements";
   public static final String GENERATE_REPORT_BUTTON_TEXT =
     "Generate IDU Report";
+  public static final String APPROVED_SUBMISSIONS_MODAL_TITLE =
+    "Approved Submissions";
+  public static final String GENERATE_APPROVED_SUBMISSIONS_REPORT_BUTTON_TEXT =
+    "Generate Approved Submissions Report";
+  public static final String USE_IDU_REPORT_WIDGET_MESSAGE =
+    "Please use the dynamic IDU Report wiki widget instead of this snapshot. ";
+  public static final String USE_REPORT_WIDGET_MESSAGE =
+    "Please use the dynamic report wiki widget instead of this snapshot. ";
   public Button button;
   public IsACTMemberAsyncHandler isACTMemberAsyncHandler;
   AccessRequirement ar;
   DialogView dialog;
   IntendedDataUseReportWidget iduReportWidget;
   SynapseAlert synAlert;
+  DivView divView;
 
   @Inject
   public IntendedDataUseReportButton(
@@ -42,9 +52,9 @@ public class IntendedDataUseReportButton implements IsWidget {
     this.dialog = dialog;
     this.iduReportWidget = iduReportWidget;
     this.synAlert = synAlert;
+    this.divView = divView;
     divView.add(synAlert);
     divView.add(iduReportWidget);
-    dialog.configure(IDU_MODAL_TITLE, divView, null, "Cancel", null, true);
     dialog.addStyleName("modal-fullscreen");
     button.setVisible(false);
     button.addStyleName("margin-left-10");
@@ -55,12 +65,29 @@ public class IntendedDataUseReportButton implements IsWidget {
   }
 
   public void configure(AccessRequirement ar) {
+    // A JsonSchemaAccessRequirement reports the public answers of its form template, not an IDU
+    boolean isJsonSchemaAr = ar instanceof JsonSchemaAccessRequirement;
     synAlert.showError(
-      "Please use the dynamic IDU Report wiki widget instead of this snapshot. ${iduReport?accessRestrictionId=" +
+      (isJsonSchemaAr
+          ? USE_REPORT_WIDGET_MESSAGE
+          : USE_IDU_REPORT_WIDGET_MESSAGE) +
+      "${iduReport?accessRestrictionId=" +
       ar.getId() +
       "}"
     );
-    button.setText(GENERATE_REPORT_BUTTON_TEXT);
+    dialog.configure(
+      isJsonSchemaAr ? APPROVED_SUBMISSIONS_MODAL_TITLE : IDU_MODAL_TITLE,
+      divView,
+      null,
+      "Cancel",
+      null,
+      true
+    );
+    button.setText(
+      isJsonSchemaAr
+        ? GENERATE_APPROVED_SUBMISSIONS_REPORT_BUTTON_TEXT
+        : GENERATE_REPORT_BUTTON_TEXT
+    );
     button.setSize(ButtonSize.DEFAULT);
     button.setType(ButtonType.DEFAULT);
     this.ar = ar;

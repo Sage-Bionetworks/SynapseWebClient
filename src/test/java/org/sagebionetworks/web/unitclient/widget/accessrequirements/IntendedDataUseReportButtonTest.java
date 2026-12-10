@@ -13,6 +13,8 @@ import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 import org.sagebionetworks.repo.model.AccessRequirement;
+import org.sagebionetworks.repo.model.JsonSchemaAccessRequirement;
+import org.sagebionetworks.repo.model.ManagedACTAccessRequirement;
 import org.sagebionetworks.web.client.DateTimeUtils;
 import org.sagebionetworks.web.client.utils.CallbackP;
 import org.sagebionetworks.web.client.view.DivView;
@@ -110,6 +112,67 @@ public class IntendedDataUseReportButtonTest {
     // projects) and show IDUs
     onButtonClickHandler.onClick(null);
 
+    verify(mockIntendedDataUseReportWidget).configure(AR_ID.toString());
+    verify(mockDialog).show();
+  }
+
+  @Test
+  public void testConfigureWithManagedARShowsIDUReport() {
+    ManagedACTAccessRequirement managedAR = new ManagedACTAccessRequirement();
+    managedAR.setId(AR_ID);
+
+    widget.configure(managedAR);
+
+    verify(mockSynAlert)
+      .showError(
+        IntendedDataUseReportButton.USE_IDU_REPORT_WIDGET_MESSAGE +
+        "${iduReport?accessRestrictionId=" +
+        AR_ID +
+        "}"
+      );
+    verify(mockButton)
+      .setText(IntendedDataUseReportButton.GENERATE_REPORT_BUTTON_TEXT);
+
+    verify(mockDialog)
+      .configure(
+        IntendedDataUseReportButton.IDU_MODAL_TITLE,
+        mockDivView,
+        null,
+        "Cancel",
+        null,
+        true
+      );
+  }
+
+  @Test
+  public void testConfigureWithJsonSchemaARShowsApprovedSubmissionsReport() {
+    JsonSchemaAccessRequirement jsonSchemaAR =
+      new JsonSchemaAccessRequirement();
+    jsonSchemaAR.setId(AR_ID);
+
+    widget.configure(jsonSchemaAR);
+
+    verify(mockSynAlert)
+      .showError(
+        IntendedDataUseReportButton.USE_REPORT_WIDGET_MESSAGE +
+        "${iduReport?accessRestrictionId=" +
+        AR_ID +
+        "}"
+      );
+    verify(mockButton)
+      .setText(
+        IntendedDataUseReportButton.GENERATE_APPROVED_SUBMISSIONS_REPORT_BUTTON_TEXT
+      );
+    verify(mockDialog)
+      .configure(
+        IntendedDataUseReportButton.APPROVED_SUBMISSIONS_MODAL_TITLE,
+        mockDivView,
+        null,
+        "Cancel",
+        null,
+        true
+      );
+    onButtonClickHandler.onClick(null);
     verify(mockIntendedDataUseReportWidget).configure(AR_ID.toString());
     verify(mockDialog).show();
   }

@@ -45,7 +45,6 @@ import org.sagebionetworks.repo.model.dao.WikiPageKey;
 import org.sagebionetworks.repo.model.dataaccess.AccessApprovalNotificationResponse;
 import org.sagebionetworks.repo.model.dataaccess.AccessRequirementPermissions;
 import org.sagebionetworks.repo.model.dataaccess.Submission;
-import org.sagebionetworks.repo.model.dataaccess.SubmissionInfoPage;
 import org.sagebionetworks.repo.model.dataaccess.SubmissionPage;
 import org.sagebionetworks.repo.model.discussion.DiscussionReplyBundle;
 import org.sagebionetworks.repo.model.discussion.DiscussionThreadBundle;
@@ -188,7 +187,6 @@ public class SynapseJavascriptFactory {
     PaginatedResultsDiscussionReplyBundle,
     PaginatedResultsV2WikiHeader,
     PaginatedResultsTeamMember,
-    SubmissionInfoPage,
     UploadDestination,
     AddBatchOfFilesToDownloadListResponse,
     ListCurationTaskResponse,
@@ -305,8 +303,6 @@ public class SynapseJavascriptFactory {
         return new PaginatedIds(json);
       case SubscriberPagedResults:
         return new SubscriberPagedResults(json);
-      case SubmissionInfoPage:
-        return new SubmissionInfoPage(json);
       case SubscriberCount:
         return new SubscriberCount(json).getCount();
       case BatchFileResult:
