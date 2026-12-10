@@ -5,15 +5,26 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.Calendar;
+import java.util.List;
 import java.util.concurrent.Callable;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.sagebionetworks.client.SynapseClient;
+import org.sagebionetworks.client.exceptions.SynapseBadRequestException;
+import org.sagebionetworks.client.exceptions.SynapseConflictingUpdateException;
 import org.sagebionetworks.client.exceptions.SynapseDeprecatedServiceException;
+import org.sagebionetworks.client.exceptions.SynapseForbiddenException;
+import org.sagebionetworks.client.exceptions.SynapseLockedException;
+import org.sagebionetworks.client.exceptions.SynapseNotFoundException;
+import org.sagebionetworks.client.exceptions.SynapseResultNotReadyException;
+import org.sagebionetworks.client.exceptions.SynapseTableUnavailableException;
+import org.sagebionetworks.client.exceptions.SynapseTermsOfUseException;
 import org.sagebionetworks.client.exceptions.SynapseTooManyRequestsException;
+import org.sagebionetworks.client.exceptions.SynapseTwoFactorAuthRequiredException;
+import org.sagebionetworks.client.exceptions.SynapseUnauthorizedException;
+import org.sagebionetworks.client.exceptions.UnknownSynapseServerException;
 import org.sagebionetworks.util.RetryException;
 import org.sagebionetworks.util.TimeUtils;
-import org.sagebionetworks.web.shared.exceptions.ExceptionUtil;
 
 /**
  * A Utility for creating a proxy of the Synapse Java Client where certain calls will be retried.
@@ -29,6 +40,24 @@ public class SynapseRetryProxy {
   public static final int SC_TOO_MANY_REQUESTS = 429;
 
   public static final int MAX_RETRY_COUNT = 10;
+
+  /**
+   * Failures that are normal outcomes of using Synapse (missing or inaccessible resources, invalid input,
+   * async results that aren't ready yet), so they're logged at DEBUG.
+   */
+  private static final List<Class<? extends Throwable>> EXPECTED_FAILURES =
+    List.of(
+      SynapseBadRequestException.class,
+      SynapseUnauthorizedException.class,
+      SynapseForbiddenException.class,
+      SynapseNotFoundException.class,
+      SynapseConflictingUpdateException.class,
+      SynapseLockedException.class,
+      SynapseTermsOfUseException.class,
+      SynapseTwoFactorAuthRequiredException.class,
+      SynapseResultNotReadyException.class,
+      SynapseTableUnavailableException.class
+    );
 
   /**
    * Create a proxy of the Synapse Java that profiles all calls.
@@ -124,7 +153,7 @@ public class SynapseRetryProxy {
         cause.getClass().getSimpleName() +
         ": " +
         cause.getMessage();
-      if (ExceptionUtil.isExpectedFailure(cause)) {
+      if (isExpectedFailure(cause)) {
         logger.debug(message);
       } else if (cause instanceof SynapseDeprecatedServiceException) {
         // The portal is calling an endpoint Synapse plans to remove: worth fixing, but not an outage.
@@ -133,5 +162,14 @@ public class SynapseRetryProxy {
         logger.error(message, cause);
       }
     }
+  }
+
+  private static boolean isExpectedFailure(Throwable cause) {
+    // Synapse uses this type for status codes without a dedicated exception (e.g. 409), so classify by status.
+    if (cause instanceof UnknownSynapseServerException) {
+      int status = ((UnknownSynapseServerException) cause).getStatusCode();
+      return status >= 400 && status < 500;
+    }
+    return EXPECTED_FAILURES.stream().anyMatch(type -> type.isInstance(cause));
   }
 }
