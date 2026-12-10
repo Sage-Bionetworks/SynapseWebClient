@@ -26,6 +26,10 @@ public class IntendedDataUseReportButton implements IsWidget {
     "Approved Submissions";
   public static final String GENERATE_APPROVED_SUBMISSIONS_REPORT_BUTTON_TEXT =
     "Generate Approved Submissions Report";
+  public static final String USE_IDU_REPORT_WIDGET_MESSAGE =
+    "Please use the dynamic IDU Report wiki widget instead of this snapshot. ";
+  public static final String USE_REPORT_WIDGET_MESSAGE =
+    "Please use the dynamic report wiki widget instead of this snapshot. ";
   public Button button;
   public IsACTMemberAsyncHandler isACTMemberAsyncHandler;
   AccessRequirement ar;
@@ -61,13 +65,16 @@ public class IntendedDataUseReportButton implements IsWidget {
   }
 
   public void configure(AccessRequirement ar) {
+    // A JsonSchemaAccessRequirement reports the public answers of its form template, not an IDU
+    boolean isJsonSchemaAr = ar instanceof JsonSchemaAccessRequirement;
     synAlert.showError(
-      "Please use the dynamic IDU Report wiki widget instead of this snapshot. ${iduReport?accessRestrictionId=" +
+      (isJsonSchemaAr
+          ? USE_REPORT_WIDGET_MESSAGE
+          : USE_IDU_REPORT_WIDGET_MESSAGE) +
+      "${iduReport?accessRestrictionId=" +
       ar.getId() +
       "}"
     );
-    // A JsonSchemaAccessRequirement reports the public answers of its form template, not an IDU
-    boolean isJsonSchemaAr = ar instanceof JsonSchemaAccessRequirement;
     dialog.configure(
       isJsonSchemaAr ? APPROVED_SUBMISSIONS_MODAL_TITLE : IDU_MODAL_TITLE,
       divView,

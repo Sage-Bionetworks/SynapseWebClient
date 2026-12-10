@@ -123,6 +123,13 @@ public class IntendedDataUseReportButtonTest {
 
     widget.configure(managedAR);
 
+    verify(mockSynAlert)
+      .showError(
+        IntendedDataUseReportButton.USE_IDU_REPORT_WIDGET_MESSAGE +
+        "${iduReport?accessRestrictionId=" +
+        AR_ID +
+        "}"
+      );
     verify(mockButton)
       .setText(IntendedDataUseReportButton.GENERATE_REPORT_BUTTON_TEXT);
 
@@ -145,6 +152,13 @@ public class IntendedDataUseReportButtonTest {
 
     widget.configure(jsonSchemaAR);
 
+    verify(mockSynAlert)
+      .showError(
+        IntendedDataUseReportButton.USE_REPORT_WIDGET_MESSAGE +
+        "${iduReport?accessRestrictionId=" +
+        AR_ID +
+        "}"
+      );
     verify(mockButton)
       .setText(
         IntendedDataUseReportButton.GENERATE_APPROVED_SUBMISSIONS_REPORT_BUTTON_TEXT
