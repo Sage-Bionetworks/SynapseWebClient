@@ -65,7 +65,10 @@ public class SynapseRetryProxyTest {
   public void unknown4xxIsLoggedAtDebug() throws Exception {
     assertCallerReceives(new UnknownSynapseServerException(409, "conflict"));
 
-    verify(mockLogger).debug(anyString());
+    verify(mockLogger)
+      .debug(
+        "getEntityById failed: UnknownSynapseServerException: Status Code: 409 message: conflict"
+      );
     assertNoErrorOrWarn();
   }
 
