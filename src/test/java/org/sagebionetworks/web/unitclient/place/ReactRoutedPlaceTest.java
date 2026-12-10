@@ -82,6 +82,22 @@ public class ReactRoutedPlaceTest {
   }
 
   @Test
+  public void testMetadataTabOfAVersion() {
+    assertTrue(
+      ReactRoutedPlace.isSameReactFeature(
+        new Synapse("syn123", 2L, EntityArea.METADATA, null),
+        new Synapse("syn123.2/metadata/create")
+      )
+    );
+    assertFalse(
+      ReactRoutedPlace.isSameReactFeature(
+        new Synapse("syn123", 2L, EntityArea.METADATA, null),
+        new Synapse("syn123/metadata")
+      )
+    );
+  }
+
+  @Test
   public void testOtherEntityTabsAreNotRoutedFeatures() {
     assertNull(
       new Synapse("syn123", null, EntityArea.FILES, "").getReactFeatureRoot()

@@ -185,9 +185,12 @@ public class Synapse extends Place implements ReactRoutedPlace {
   @Override
   public String getReactFeatureRoot() {
     // The Metadata tab shows MetadataTasksPage, which routes below the tab's URL.
-    return area == EntityArea.METADATA
-      ? entityId + "/" + versionNumber + "/" + area
-      : null;
+    if (area != EntityArea.METADATA) {
+      return null;
+    }
+    // Not "+ versionNumber": compiled by GWT, an unset field concatenates as "undefined", and a set null as "null".
+    String version = versionNumber == null ? "" : "." + versionNumber;
+    return entityId + version + "/" + area;
   }
 
   public Synapse.EntityArea getArea() {
