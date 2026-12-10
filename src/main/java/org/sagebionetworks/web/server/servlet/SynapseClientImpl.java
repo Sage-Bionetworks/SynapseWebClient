@@ -2176,6 +2176,7 @@ public class SynapseClientImpl
         results.add(row);
       }
     } catch (IOException e) {
+      log.error("parseCsv failed", e);
       throw ExceptionUtil.convertSynapseException(e);
     }
     return results;

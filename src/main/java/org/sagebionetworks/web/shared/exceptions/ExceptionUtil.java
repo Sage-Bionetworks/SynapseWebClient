@@ -1,7 +1,5 @@
 package org.sagebionetworks.web.shared.exceptions;
 
-import org.apache.commons.logging.Log;
-import org.apache.commons.logging.LogFactory;
 import org.apache.http.HttpStatus;
 import org.json.JSONException;
 import org.sagebionetworks.client.exceptions.SynapseBadRequestException;
@@ -21,8 +19,6 @@ import org.sagebionetworks.repo.model.ErrorResponseCode;
 
 public class ExceptionUtil {
 
-  private static Log log = LogFactory.getLog(ExceptionUtil.class);
-
   /**
    * Provides a mapping from Synapse Java client exceptions to their GWT IsSerializable equivalents
    *
@@ -30,7 +26,6 @@ public class ExceptionUtil {
    * @return
    */
   public static RestServiceException convertSynapseException(Throwable ex) {
-    log.error(ex);
     if (ex instanceof SynapseClientException && ex.getCause() != null) {
       ex = ex.getCause();
     }
