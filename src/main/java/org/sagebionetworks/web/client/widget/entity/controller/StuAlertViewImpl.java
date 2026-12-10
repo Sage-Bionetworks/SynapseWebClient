@@ -7,7 +7,6 @@ import com.google.gwt.user.client.ui.Widget;
 import javax.inject.Inject;
 import org.gwtbootstrap3.client.ui.html.Div;
 import org.sagebionetworks.web.client.DisplayUtils;
-import org.sagebionetworks.web.client.GlobalApplicationState;
 import org.sagebionetworks.web.client.jsinterop.ErrorPageProps;
 import org.sagebionetworks.web.client.jsinterop.React;
 import org.sagebionetworks.web.client.jsinterop.ReactElement;
@@ -37,11 +36,10 @@ public class StuAlertViewImpl implements StuAlertView {
   String entityId;
   Long entityVersion;
   boolean isLoggedIn;
-  GlobalApplicationState globalAppState;
 
   @Inject
-  public StuAlertViewImpl(GlobalApplicationState globalAppState) {
-    this.globalAppState = globalAppState;
+  public StuAlertViewImpl() {
+    // Nothing to inject; Dagger needs an @Inject constructor to provide this view.
   }
 
   @Override
@@ -86,10 +84,7 @@ public class StuAlertViewImpl implements StuAlertView {
       null, //custom message
       entityId,
       entityVersion,
-      "ENTITY",
-      href -> {
-        globalAppState.handleRelativePathClick(href);
-      }
+      "ENTITY"
     );
     ReactElement component = React.createElementWithSynapseContext(
       SRC.SynapseComponents.ErrorPage,

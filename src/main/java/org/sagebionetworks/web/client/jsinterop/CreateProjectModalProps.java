@@ -14,28 +14,18 @@ public class CreateProjectModalProps extends ReactComponentProps {
     void run();
   }
 
-  @FunctionalInterface
-  @JsFunction
-  public interface GotoPlaceCallback {
-    void run(String targetHref);
-  }
-
   public boolean isShowingModal;
 
   public Callback onClose;
 
-  public GotoPlaceCallback gotoPlace;
-
   @JsOverlay
   public static CreateProjectModalProps create(
     boolean isShowingModal,
-    Callback onClose,
-    GotoPlaceCallback gotoPlace
+    Callback onClose
   ) {
     CreateProjectModalProps props = new CreateProjectModalProps();
     props.isShowingModal = isShowingModal;
     props.onClose = onClose;
-    props.gotoPlace = gotoPlace;
     return props;
   }
 }

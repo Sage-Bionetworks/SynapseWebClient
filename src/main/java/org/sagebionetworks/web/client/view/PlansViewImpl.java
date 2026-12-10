@@ -3,11 +3,9 @@ package org.sagebionetworks.web.client.view;
 import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.Composite;
 import javax.inject.Inject;
-import org.sagebionetworks.web.client.GlobalApplicationState;
 import org.sagebionetworks.web.client.jsinterop.React;
 import org.sagebionetworks.web.client.jsinterop.ReactElement;
 import org.sagebionetworks.web.client.jsinterop.SRC;
-import org.sagebionetworks.web.client.jsinterop.SynapseHomepageV2Props;
 import org.sagebionetworks.web.client.widget.ReactComponent;
 import org.sagebionetworks.web.client.widget.header.Header;
 
@@ -16,15 +14,10 @@ public class PlansViewImpl extends Composite implements PlansView {
   ReactComponent container;
 
   private Header headerWidget;
-  private GlobalApplicationState globalAppState;
 
   @Inject
-  public PlansViewImpl(
-    Header headerWidget,
-    GlobalApplicationState globalAppState
-  ) {
+  public PlansViewImpl(Header headerWidget) {
     this.headerWidget = headerWidget;
-    this.globalAppState = globalAppState;
     headerWidget.configure();
     container = new ReactComponent();
     initWidget(container);
@@ -35,13 +28,8 @@ public class PlansViewImpl extends Composite implements PlansView {
     headerWidget.configure();
     headerWidget.refresh();
     scrollToTop();
-    SynapseHomepageV2Props props = SynapseHomepageV2Props.create(href -> {
-      globalAppState.handleRelativePathClick(href);
-    });
-
     ReactElement component = React.createElementWithSynapseContext(
-      SRC.SynapseComponents.SynapsePlansPage,
-      props
+      SRC.SynapseComponents.SynapsePlansPage
     );
 
     container.render(component);

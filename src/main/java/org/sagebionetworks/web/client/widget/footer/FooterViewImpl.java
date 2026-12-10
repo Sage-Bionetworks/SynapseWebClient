@@ -7,8 +7,6 @@ import com.google.gwt.user.client.ui.Widget;
 import javax.inject.Inject;
 import org.sagebionetworks.web.client.DisplayUtils;
 import org.sagebionetworks.web.client.GWTWrapper;
-import org.sagebionetworks.web.client.GlobalApplicationState;
-import org.sagebionetworks.web.client.PortalGinInjector;
 import org.sagebionetworks.web.client.jsinterop.React;
 import org.sagebionetworks.web.client.jsinterop.ReactElement;
 import org.sagebionetworks.web.client.jsinterop.SRC;
@@ -23,11 +21,9 @@ public class FooterViewImpl implements FooterView, IsWidget {
   FooterView.Presenter presenter;
 
   String portalVersion, repoVersion, srcVersion;
-  PortalGinInjector ginInjector;
 
   @Inject
-  public FooterViewImpl(PortalGinInjector ginInjector, GWTWrapper gwt) {
-    this.ginInjector = ginInjector;
+  public FooterViewImpl(GWTWrapper gwt) {
     // defer constructing this view (to give a chance for other page components to load first)
     Callback constructViewCallback = () -> {
       wrapper.add(container);
@@ -74,11 +70,6 @@ public class FooterViewImpl implements FooterView, IsWidget {
         portalVersion,
         srcVersion,
         repoVersion,
-        href -> {
-          GlobalApplicationState globalAppState =
-            ginInjector.getGlobalApplicationState();
-          globalAppState.handleRelativePathClick(href);
-        },
         // A full reload is required: the footer is not re-rendered on place changes, so it would keep stale feature flag state
         () -> Window.Location.reload()
       );
