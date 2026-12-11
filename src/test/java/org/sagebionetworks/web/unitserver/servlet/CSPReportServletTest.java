@@ -161,6 +161,58 @@ public class CSPReportServletTest {
     verify(mockResponse).setStatus(HttpServletResponse.SC_NO_CONTENT);
   }
 
+  // Safari 18.5 sends a single report-to entry, not in an array, as application/csp-report, with the page URL as
+  // sourceFile for inline scripts (SWC-8178)
+  @Test
+  public void logsSingleReportToEntry() throws Exception {
+    String report =
+      "{\"type\":\"csp-violation\",\"url\":\"https://dev.synapse.org/Synapse:syn123\"," +
+      "\"body\":{\"documentURL\":\"https://dev.synapse.org/Synapse:syn123\"," +
+      "\"effectiveDirective\":\"script-src-elem\"," +
+      "\"blockedURL\":\"https://example.com:443/test.js?token=secret\"," +
+      "\"sourceFile\":\"https://dev.synapse.org:443/Synapse:syn123\"}}";
+    mockRequestBody("application/csp-report", report);
+
+    servlet.doPost(mockRequest, mockResponse);
+
+    verify(mockLogger).info(lineCaptor.capture());
+    assertFalse(lineCaptor.getValue().contains("syn123"));
+    assertFalse(lineCaptor.getValue().contains("secret"));
+    JSONObject line = new JSONObject(lineCaptor.getValue());
+    assertEquals("csp.violation", line.getString("eventName"));
+    assertEquals(
+      "/Synapse:{token}",
+      line.getJSONObject("attributes").getString("url.template")
+    );
+    JSONObject body = line.getJSONObject("body");
+    assertEquals(
+      "https://example.com:443/test.js",
+      body.getString("blockedURL")
+    );
+    assertEquals(
+      "https://dev.synapse.org:443/Synapse:{token}",
+      body.getString("sourceFile")
+    );
+    verify(mockResponse).setStatus(HttpServletResponse.SC_NO_CONTENT);
+  }
+
+  // A single object that isn't a CSP violation is skipped like a non-CSP entry in a report-to array
+  @Test
+  public void singleNonViolationIgnored() throws Exception {
+    for (String body : new String[] {
+      "{}",
+      "{\"type\":\"deprecation\",\"body\":{}}",
+    }) {
+      reset(mockResponse);
+      mockRequestBody("application/csp-report", body);
+
+      servlet.doPost(mockRequest, mockResponse);
+
+      verify(mockResponse).setStatus(HttpServletResponse.SC_NO_CONTENT);
+    }
+    verifyNoInteractions(mockLogger);
+  }
+
   // Protects a security property: tokens in the page URL must never reach the logs
   @Test
   public void sensitiveUrlsScrubbed() throws Exception {
@@ -206,7 +258,8 @@ public class CSPReportServletTest {
       "application/csp-report",
       "{\"csp-report\":{\"document-uri\":\"https://www.synapse.org/PasswordResetSignedToken:secret\"," +
       "\"blocked-uri\":\"https://bucket.s3.amazonaws.com/f?X-Amz-Signature=secret\"," +
-      "\"source-file\":\"https://www.synapse.org/a.js#secret\"}}"
+      // A page URL, as Safari sends for inline scripts: the route token is replaced
+      "\"source-file\":\"https://www.synapse.org/PasswordResetSignedToken:secret\"}}"
     );
 
     servlet.doPost(mockRequest, mockResponse);
@@ -224,7 +277,7 @@ public class CSPReportServletTest {
       reportUriBody.getString("blocked-uri")
     );
     assertEquals(
-      "https://www.synapse.org/a.js",
+      "https://www.synapse.org/PasswordResetSignedToken:{token}",
       reportUriBody.getString("source-file")
     );
   }
@@ -233,14 +286,14 @@ public class CSPReportServletTest {
   public void badRequests() throws Exception {
     // { content type, body }
     String[][] requests = {
-      // An object where the report-to array is expected
-      { "application/reports+json", CSP_REPORT_JSON },
       // Unsupported content type
       { "application/json", CSP_REPORT_JSON },
       // Missing content type, which RPCValidationFilter replaces with this
       { "text/x-gwt-rpc; charset=utf-8", CSP_REPORT_JSON },
-      // Missing csp-report key
-      { "application/csp-report", "{}" },
+      // A csp-report key that isn't an object
+      { "application/csp-report", "{\"csp-report\":1}" },
+      // Not a JSON object or array
+      { "application/reports+json", "not json" },
       // Empty body
       { "application/csp-report", "" },
     };

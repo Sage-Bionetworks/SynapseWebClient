@@ -13,11 +13,13 @@ import org.apache.logging.log4j.Logger;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.json.JSONTokener;
 
 /**
  * Accepts CSP violation reports from the browser and writes each one to portal.log (shipped to CloudWatch) as a
- * single line (the portal.log prefix, then the JSON), in the same OpenTelemetry format as LogServlet. Accepts
- * both the report-to format (application/reports+json) and the older report-uri format (application/csp-report).
+ * single line (the portal.log prefix, then the JSON), in the same OpenTelemetry format as LogServlet. The content
+ * type must be application/reports+json or application/csp-report, but the body is read by its shape, whichever
+ * type it was sent as: a report-to array, a report-uri {"csp-report": {...}} object, or a single report-to entry.
  */
 public class CSPReportServlet extends HttpServlet {
 
@@ -46,14 +48,31 @@ public class CSPReportServlet extends HttpServlet {
     String userAgent = request.getHeader("User-Agent");
     // See LogServlet.doPost
     String clientAddress = request.getRemoteAddr();
+    // startsWith, not equals, in case the browser adds extras like "; charset=utf-8" after the type
+    if (
+      !contentType.startsWith("application/reports+json") &&
+      !contentType.startsWith("application/csp-report")
+    ) {
+      response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+      return;
+    }
     try {
-      String body = IOUtils.toString(request.getReader());
-      // startsWith, not equals, in case the browser adds extras like "; charset=utf-8" after the type
-      if (contentType.startsWith("application/reports+json")) {
+      // The body's shape, not the content type, decides how it's read: browsers don't always send the content type
+      // the spec pairs with their format
+      Object json = new JSONTokener(IOUtils.toString(request.getReader()))
+        .nextValue();
+      // Safari (seen in 18.5) sends a single report-to entry, not in an array, as application/csp-report (SWC-8178).
+      // Wrap it so the report-to loop below handles it
+      if (
+        json instanceof JSONObject && !((JSONObject) json).has("csp-report")
+      ) {
+        json = new JSONArray().put(json);
+      }
+      if (json instanceof JSONArray) {
         // report-to: a JSON array of reports (https://w3c.github.io/reporting/).
         // The array can also hold other report types (e.g. deprecation), which are skipped.
         // Malformed entries are skipped too, so one bad entry doesn't fail the whole batch.
-        JSONArray reports = new JSONArray(body);
+        JSONArray reports = (JSONArray) json;
         int n = Math.min(reports.length(), MAX_REPORTS_PER_REQUEST);
         for (int i = 0; i < n; i++) {
           JSONObject report = reports.optJSONObject(i);
@@ -72,10 +91,10 @@ public class CSPReportServlet extends HttpServlet {
             clientAddress
           );
         }
-      } else if (contentType.startsWith("application/csp-report")) {
+      } else if (json instanceof JSONObject) {
         // report-uri (older browsers): {"csp-report": {...}}
         // (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/report-uri)
-        JSONObject cspReport = new JSONObject(body).getJSONObject("csp-report");
+        JSONObject cspReport = ((JSONObject) json).getJSONObject("csp-report");
         log(
           // This format has no age, so use the time the report was received
           Instant.now(),
@@ -143,7 +162,9 @@ public class CSPReportServlet extends HttpServlet {
       }
     }
 
-    // Resource URLs: keep the path, drop the query and fragment, which can hold secrets (e.g. S3 signatures)
+    // Resource URLs: keep the host and path, but drop the query and fragment, which can hold secrets
+    // (e.g. S3 signatures), and any route token. Safari sends the page URL, token included, as sourceFile
+    // for inline scripts (SWC-8178)
     for (String key : new String[] {
       "blockedURL",
       "blocked-uri",
@@ -151,9 +172,22 @@ public class CSPReportServlet extends HttpServlet {
       "source-file",
     }) {
       if (reportBody.has(key)) {
-        reportBody.put(key, reportBody.optString(key).split("[?#]", 2)[0]);
+        reportBody.put(key, scrubResourceUrl(reportBody.optString(key)));
       }
     }
+  }
+
+  // 'https://bucket.s3.amazonaws.com/f?X-Amz-Signature=…' → 'https://bucket.s3.amazonaws.com/f'
+  // 'https://dev.synapse.org:443/Synapse:syn123'          → 'https://dev.synapse.org:443/Synapse:{token}'
+  // 'https://www.synapse.org/generated/foo.js'            → unchanged
+  // 'inline'                                              → unchanged
+  static String scrubResourceUrl(String url) {
+    String withoutQuery = url.split("[?#]", 2)[0];
+    String template = toUrlTemplate(withoutQuery);
+    // Keep the resource's host and path, unless the path has a route token: then keep only its template
+    return template != null && template.endsWith(":{token}")
+      ? toOrigin(withoutQuery) + template
+      : withoutQuery;
   }
 
   // '/PasswordResetSignedToken:abc…' → '/PasswordResetSignedToken:{token}'
