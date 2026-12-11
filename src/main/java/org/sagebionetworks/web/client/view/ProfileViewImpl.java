@@ -37,7 +37,6 @@ import org.sagebionetworks.schema.adapter.JSONObjectAdapter;
 import org.sagebionetworks.schema.adapter.JSONObjectAdapterException;
 import org.sagebionetworks.web.client.DisplayConstants;
 import org.sagebionetworks.web.client.DisplayUtils;
-import org.sagebionetworks.web.client.GlobalApplicationState;
 import org.sagebionetworks.web.client.cookie.CookieProvider;
 import org.sagebionetworks.web.client.jsinterop.CreateProjectModalProps;
 import org.sagebionetworks.web.client.jsinterop.EmptyProps;
@@ -238,7 +237,6 @@ public class ProfileViewImpl extends Composite implements ProfileView {
 
   CookieProvider cookies;
   JSONObjectAdapter jsonObjectAdapter;
-  GlobalApplicationState globalAppState;
 
   private final ProfileViewImplUiBinder binder = GWT.create(
     ProfileViewImplUiBinder.class
@@ -249,15 +247,13 @@ public class ProfileViewImpl extends Composite implements ProfileView {
     Header headerWidget,
     CookieProvider cookies,
     OrientationBanner orientationBanner,
-    JSONObjectAdapter jsonObjectAdapter,
-    GlobalApplicationState globalAppState
+    JSONObjectAdapter jsonObjectAdapter
   ) {
     initWidget(binder.createAndBindUi(this));
     this.headerWidget = headerWidget;
     this.cookies = cookies;
     this.orientationBanner = orientationBanner;
     this.jsonObjectAdapter = jsonObjectAdapter;
-    this.globalAppState = globalAppState;
     headerWidget.configure();
     projectSearchTextBox
       .getElement()
@@ -740,8 +736,7 @@ public class ProfileViewImpl extends Composite implements ProfileView {
   public void setCreateProjectModalVisible(boolean isVisible) {
     CreateProjectModalProps props = CreateProjectModalProps.create(
       isVisible,
-      () -> setCreateProjectModalVisible(false),
-      href -> globalAppState.handleRelativePathClick(href)
+      () -> setCreateProjectModalVisible(false)
     );
     ReactElement component = React.createElementWithSynapseContext(
       SRC.SynapseComponents.CreateProjectModal,
