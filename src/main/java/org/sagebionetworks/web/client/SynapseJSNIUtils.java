@@ -108,6 +108,12 @@ public interface SynapseJSNIUtils {
 
   void scrollIntoView(Element el);
 
+  /**
+   * @return true if the element, or any of its ancestors, has the given CSS class. Unlike
+   *     Element.hasClassName, this is safe to call on SVG elements.
+   */
+  boolean isWithinElementWithClass(Element el, String className);
+
   void showJiraIssueCollector(
     String issueSummary,
     String issueDescription,

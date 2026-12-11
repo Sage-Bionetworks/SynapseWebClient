@@ -47,6 +47,7 @@ import org.sagebionetworks.web.client.widget.footer.VersionState;
 
 public class GlobalApplicationStateImpl implements GlobalApplicationState {
 
+  public static final String SRC_SIGN_IN_CLASS = "SRC-SIGN-IN-CLASS";
   public static final String RECENTLY_CHECKED_SYNAPSE_VERSION =
     "org.sagebionetworks.web.client.recently-checked-synapse-version";
   public static final String DEFAULT_REFRESH_PLACE = "Home:0";
@@ -669,36 +670,8 @@ public class GlobalApplicationStateImpl implements GlobalApplicationState {
             Element targetElement = Element.as(
               event.getNativeEvent().getEventTarget()
             );
-            // SWC-5812: SRC has components that apply this special CSS class, and expect the app to look for these events and handle appropriately.
-            // When the class name is undefined, targetElement.getClassName() still returns an object where isEmpty is false and is not equal to null.
-            boolean isSRCSignInClass = false;
-            try {
-              isSRCSignInClass =
-                targetElement.hasClassName("SRC-SIGN-IN-CLASS") &&
-                !ginInjector.getAuthenticationController().isLoggedIn();
-            } catch (Exception e) {
-              // SWC-6243: log the error if it is not the known problem of finding the className
-              if (!e.getMessage().contains("indexOf")) {
-                synapseJSNIUtils.consoleError(e.getMessage());
-              }
-            }
-            try {
-              if (isSRCSignInClass) {
-                gotoLoginPage();
-              } else {
-                if (targetElement.hasAttribute("href")) {
-                  String href = targetElement.getAttribute("href");
-                  String target = targetElement.getAttribute("target");
-                  if (target == null || target.equals("_self")) {
-                    boolean handled = handleRelativePathClick(href);
-                    if (handled) {
-                      event.cancel();
-                    }
-                  }
-                }
-              }
-            } catch (Exception e) {
-              synapseJSNIUtils.consoleError(e.getMessage());
+            if (handleGlobalClick(targetElement)) {
+              event.cancel();
             }
           }
         }
@@ -711,6 +684,39 @@ public class GlobalApplicationStateImpl implements GlobalApplicationState {
     if (finalCallback != null) {
       finalCallback.invoke();
     }
+  }
+
+  /**
+   * Handles a click anywhere in the app.
+   *
+   * @return true if the click was handled and its default action should be cancelled
+   */
+  public boolean handleGlobalClick(Element targetElement) {
+    try {
+      // SWC-5812: SRC has components that apply this special CSS class, and expect the app to look
+      // for these events and handle appropriately. Match ancestors too (SWC-8172), since the click
+      // target is often an icon inside the sign-in button.
+      if (
+        synapseJSNIUtils.isWithinElementWithClass(
+          targetElement,
+          SRC_SIGN_IN_CLASS
+        ) &&
+        !ginInjector.getAuthenticationController().isLoggedIn()
+      ) {
+        gotoLoginPage();
+        return false;
+      }
+      if (targetElement.hasAttribute("href")) {
+        String href = targetElement.getAttribute("href");
+        String target = targetElement.getAttribute("target");
+        if (target == null || target.equals("_self")) {
+          return handleRelativePathClick(href);
+        }
+      }
+    } catch (Exception e) {
+      synapseJSNIUtils.consoleError(e.getMessage());
+    }
+    return false;
   }
 
   @Override
