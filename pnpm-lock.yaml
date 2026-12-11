@@ -32,11 +32,11 @@ importers:
         specifier: ^4.0.2
         version: 4.0.2
       '@sage-bionetworks/synapse-client':
-        specifier: 0.0.27
-        version: 0.0.27
+        specifier: 0.0.28
+        version: 0.0.28
       '@sage-bionetworks/synapse-types':
-        specifier: ^0.0.14
-        version: 0.0.14
+        specifier: ^0.0.16
+        version: 0.0.16
       '@tanstack/react-query':
         specifier: 5.105.2
         version: 5.105.2(@types/react@19.2.14)(react@19.2.7)
@@ -125,8 +125,8 @@ importers:
         specifier: ^3.0.2
         version: 3.0.2
       synapse-react-client:
-        specifier: 4.0.54
-        version: 4.0.54(@babel/template@7.29.7)(@hyperjump/browser@1.4.0)(@jsonjoy.com/json-pointer@17.67.0(tslib@2.8.1))(@jsonjoy.com/util@17.67.0(tslib@2.8.1))(@types/json-schema@7.0.15)(@types/react@19.2.14)(csstype@3.2.3)(date-fns@2.30.0)(mapbox-gl@1.13.3)(moment@2.31.0)(nano-theme@1.5.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(tslib@2.8.1))(nice-ui@1.32.0(@types/react@19.2.14)(csstype@3.2.3)(prop-types@15.8.1)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(rxjs@7.8.2)(tslib@2.8.1))(prop-types@15.8.1)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(rxjs@7.8.2)
+        specifier: 4.0.55
+        version: 4.0.55(@babel/template@7.29.7)(@hyperjump/browser@1.4.0)(@jsonjoy.com/json-pointer@17.67.0(tslib@2.8.1))(@jsonjoy.com/util@17.67.0(tslib@2.8.1))(@types/json-schema@7.0.15)(@types/react@19.2.14)(csstype@3.2.3)(date-fns@2.30.0)(mapbox-gl@1.13.3)(moment@2.31.0)(nano-theme@1.5.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(tslib@2.8.1))(nice-ui@1.32.0(@types/react@19.2.14)(csstype@3.2.3)(prop-types@15.8.1)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(rxjs@7.8.2)(tslib@2.8.1))(prop-types@15.8.1)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(rxjs@7.8.2)
       xss:
         specifier: ^1.0.15
         version: 1.0.15
@@ -1594,14 +1594,11 @@ packages:
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
 
-  '@sage-bionetworks/synapse-client@0.0.27':
-    resolution: {integrity: sha512-pcAZ/pQryBqwG1OXxhMhpjAIyiCFbT7biofOHqUoyhenlGF6bWOfKU9rnq3wwE6XzVwUvM60NL7j7TPMdaz/ug==}
+  '@sage-bionetworks/synapse-client@0.0.28':
+    resolution: {integrity: sha512-G1kLa+Ftdv1LlghbJ/3P01JPxMlylsLgUIa4GkcCrL1vbA63EVwRJqe0N8NDhLhghIyCyKWUu/N/K/fNEnvgLQ==}
 
-  '@sage-bionetworks/synapse-types@0.0.14':
-    resolution: {integrity: sha512-3hzZhEMegKaOoKDsV+BCyrH6YvpEfdVua9crmixkO23ELHJHG4H08T5sm4GLvPsFTO76qlP0WkcrM+WJBIUN6Q==}
-
-  '@sage-bionetworks/synapse-types@0.0.15':
-    resolution: {integrity: sha512-JIl4wRIGR2Uk66Jd8BDWQhJqZ4njqwGdEGq23NCQsFNSh4iQftYQ9iKXOwnUEAOFWjWxcNq3i22mVln7kKsJNA==}
+  '@sage-bionetworks/synapse-types@0.0.16':
+    resolution: {integrity: sha512-MSS+phxu3vhmEv8NH2sBJ0OjoZWx7+9D3GmVRUvAQLQgbvsB+J7OvKWxNdOhPvsbpOxJMRACbD7PVZe2Y4VEDQ==}
 
   '@smithy/core@3.31.1':
     resolution: {integrity: sha512-CyogUINxvi7C7LDsh8Syo6hVJOT9ckz4rG8dRZfTJ8r91HkMY59PnNooaj7WcHyxEkxPfBAmbgztZU+xTo76lg==}
@@ -5219,8 +5216,8 @@ packages:
   symbol-tree@3.2.4:
     resolution: {integrity: sha512-9QNk5KwDF+Bvz+PyObkmSYjI5ksVUYtjW7AU22r2NKcfLJcXp96hkDWU3+XndOsUb+AQ9QhfzfCT2O+CNWT5Tw==}
 
-  synapse-react-client@4.0.54:
-    resolution: {integrity: sha512-XxtDH3puNSzUw77SsSlrI3bOCOuI5zBexxNXF8JQuemaF/6RzURhvofpe8vegm41VBGuBAlwN6ulRy/IzItfnA==}
+  synapse-react-client@4.0.55:
+    resolution: {integrity: sha512-58qUaYQwVzCv2mnPuFew3qnYxKiWIK/C+jwpuZzBPBROANC6I6EkgX7aRxN4hU5fj7miC/mto5qOOjmCaBG1yQ==}
     peerDependencies:
       '@sage-bionetworks/aridhia-client': '*'
       react: '>=19.2.0'
@@ -7135,15 +7132,11 @@ snapshots:
       react-resize-detector: 10.0.1(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       throttle-debounce: 3.0.1
 
-  '@sage-bionetworks/synapse-client@0.0.27': {}
+  '@sage-bionetworks/synapse-client@0.0.28': {}
 
-  '@sage-bionetworks/synapse-types@0.0.14':
+  '@sage-bionetworks/synapse-types@0.0.16':
     dependencies:
-      '@sage-bionetworks/synapse-client': 0.0.27
-
-  '@sage-bionetworks/synapse-types@0.0.15':
-    dependencies:
-      '@sage-bionetworks/synapse-client': 0.0.27
+      '@sage-bionetworks/synapse-client': 0.0.28
 
   '@smithy/core@3.31.1':
     dependencies:
@@ -11458,7 +11451,7 @@ snapshots:
 
   symbol-tree@3.2.4: {}
 
-  synapse-react-client@4.0.54(@babel/template@7.29.7)(@hyperjump/browser@1.4.0)(@jsonjoy.com/json-pointer@17.67.0(tslib@2.8.1))(@jsonjoy.com/util@17.67.0(tslib@2.8.1))(@types/json-schema@7.0.15)(@types/react@19.2.14)(csstype@3.2.3)(date-fns@2.30.0)(mapbox-gl@1.13.3)(moment@2.31.0)(nano-theme@1.5.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(tslib@2.8.1))(nice-ui@1.32.0(@types/react@19.2.14)(csstype@3.2.3)(prop-types@15.8.1)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(rxjs@7.8.2)(tslib@2.8.1))(prop-types@15.8.1)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(rxjs@7.8.2):
+  synapse-react-client@4.0.55(@babel/template@7.29.7)(@hyperjump/browser@1.4.0)(@jsonjoy.com/json-pointer@17.67.0(tslib@2.8.1))(@jsonjoy.com/util@17.67.0(tslib@2.8.1))(@types/json-schema@7.0.15)(@types/react@19.2.14)(csstype@3.2.3)(date-fns@2.30.0)(mapbox-gl@1.13.3)(moment@2.31.0)(nano-theme@1.5.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(tslib@2.8.1))(nice-ui@1.32.0(@types/react@19.2.14)(csstype@3.2.3)(prop-types@15.8.1)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(rxjs@7.8.2)(tslib@2.8.1))(prop-types@15.8.1)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(rxjs@7.8.2):
     dependencies:
       '@apidevtools/json-schema-ref-parser': 14.2.1(@types/json-schema@7.0.15)
       '@aws-sdk/client-s3': 3.1101.0
@@ -11484,8 +11477,8 @@ snapshots:
       '@rjsf/validator-ajv8': 7.0.0-beta.2(@rjsf/utils@7.0.0-beta.2(react@19.2.7))
       '@sage-bionetworks/markdown-it-container': 4.0.2
       '@sage-bionetworks/react-datasheet-grid': 4.11.5-sage.14(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
-      '@sage-bionetworks/synapse-client': 0.0.27
-      '@sage-bionetworks/synapse-types': 0.0.15
+      '@sage-bionetworks/synapse-client': 0.0.28
+      '@sage-bionetworks/synapse-types': 0.0.16
       '@tanstack/query-core': 5.105.2
       '@tanstack/react-query': 5.105.2(@types/react@19.2.14)(react@19.2.7)
       '@tanstack/react-query-devtools': 5.105.2(@tanstack/react-query@5.105.2(@types/react@19.2.14)(react@19.2.7))(@types/react@19.2.14)(csstype@3.2.3)(react@19.2.7)
