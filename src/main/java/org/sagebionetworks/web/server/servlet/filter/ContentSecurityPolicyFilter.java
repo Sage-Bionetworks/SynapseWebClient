@@ -1,5 +1,6 @@
 package org.sagebionetworks.web.server.servlet.filter;
 
+import static org.sagebionetworks.web.server.StackEndpoints.CONNECT_SRC;
 import static org.sagebionetworks.web.server.StackEndpoints.IS_DEV_MODE;
 import static org.sagebionetworks.web.server.servlet.filter.CORSFilter.HOST_HEADER;
 
@@ -28,8 +29,9 @@ import org.sagebionetworks.web.shared.WebConstants;
  * - Content-Security-Policy: the permissive policy formerly in the Portal.html <meta> tag, enforced.
  * - Content-Security-Policy-Report-Only: the per-directive allowlist in ContentSecurityPolicy, which only reports.
  *   It replaces the enforced policy once its reports have been reviewed (SWC-8037).
- * Development hosts are added to both only when the server runs in development mode. Both send
- * frame-ancestors 'none': no site may frame the web client, including the web client itself.
+ * Development hosts are added to both only when the server runs in development mode, and the enforced connect-src
+ * also allows the sources of the CONNECT_SRC property, if set. Both send frame-ancestors 'none': no site may frame
+ * the web client, including the web client itself.
  */
 public class ContentSecurityPolicyFilter implements Filter {
 
@@ -68,15 +70,36 @@ public class ContentSecurityPolicyFilter implements Filter {
       "true".equals(
           propertyProvider.getSystemProperties().getProperty(IS_DEV_MODE)
         );
-    enforcedPolicy = buildEnforcedPolicy(isDevMode);
+    String extraConnectSrc = propertyProvider
+      .getSystemProperties()
+      .getProperty(CONNECT_SRC);
+    enforcedPolicy = buildEnforcedPolicy(isDevMode, extraConnectSrc);
     reportOnlySources = new ArrayList<>(ContentSecurityPolicy.ALLOWED_SOURCES);
     if (isDevMode) {
       reportOnlySources.addAll(ContentSecurityPolicy.DEV_ALLOWED_SOURCES);
     }
+    if (extraConnectSrc != null && !extraConnectSrc.isBlank()) {
+      for (String source : extraConnectSrc.trim().split("\\s+")) {
+        reportOnlySources.add(
+          new AllowedSource(
+            source,
+            List.of(ContentSecurityPolicy.CONNECT_SRC),
+            "Set by " + CONNECT_SRC + " for this server",
+            ContentSecurityPolicy.SAGE
+          )
+        );
+      }
+    }
   }
 
+  /**
+   * @param extraConnectSrc space-separated sources the connect-src also allows, or null for none
+   */
   // report-uri is the fallback for browsers that don't support report-to
-  public static String buildEnforcedPolicy(boolean isDevMode) {
+  public static String buildEnforcedPolicy(
+    boolean isDevMode,
+    String extraConnectSrc
+  ) {
     return (
       "default-src " +
       ENFORCED_DEFAULT_SRC +
@@ -85,6 +108,9 @@ public class ContentSecurityPolicyFilter implements Filter {
       "; img-src * data: blob:; connect-src " +
       ENFORCED_CONNECT_SRC +
       (isDevMode ? ENFORCED_DEV_CONNECT_SRC : "") +
+      (extraConnectSrc == null || extraConnectSrc.isBlank()
+          ? ""
+          : " " + extraConnectSrc.trim()) +
       "; report-to " +
       CSP_REPORTING_ENDPOINT_NAME +
       "; report-uri " +

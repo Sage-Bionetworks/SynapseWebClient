@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.sagebionetworks.web.server.StackEndpoints.CONNECT_SRC;
 import static org.sagebionetworks.web.server.StackEndpoints.IS_DEV_MODE;
 
 import jakarta.servlet.FilterChain;
@@ -150,6 +151,63 @@ public class ContentSecurityPolicyFilterTest {
       }
     }
     return false;
+  }
+
+  @Test
+  public void enforcedConnectSrcAllowsTheConfiguredSources() {
+    systemProperties.setProperty(
+      CONNECT_SRC,
+      " http://localhost:8080 http://localhost.localstack.cloud:4566 "
+    );
+    ContentSecurityPolicyFilter filter = createFilter(false);
+
+    List<String> connectSrc = parse(filter.getEnforcedPolicy())
+      .get("connect-src");
+
+    assertEquals(
+      Arrays.asList(
+        "'self'",
+        "https://*",
+        "wss://*.execute-api.us-east-1.amazonaws.com",
+        "http://localhost:8080",
+        "http://localhost.localstack.cloud:4566"
+      ),
+      connectSrc
+    );
+  }
+
+  @Test
+  public void reportOnlyConnectSrcAllowsTheConfiguredSources() {
+    systemProperties.setProperty(
+      CONNECT_SRC,
+      "http://localhost:8080 http://localhost.localstack.cloud:4566"
+    );
+    ContentSecurityPolicyFilter filter = createFilter(false);
+
+    List<String> connectSrc = parse(
+      filter.getReportOnlyPolicy("localhost:8888")
+    )
+      .get("connect-src");
+
+    assertTrue(connectSrc.contains("http://localhost:8080"));
+    assertTrue(connectSrc.contains("http://localhost.localstack.cloud:4566"));
+  }
+
+  @Test
+  public void enforcedConnectSrcWithoutConfiguredSources() {
+    ContentSecurityPolicyFilter filter = createFilter(false);
+
+    List<String> connectSrc = parse(filter.getEnforcedPolicy())
+      .get("connect-src");
+
+    assertEquals(
+      Arrays.asList(
+        "'self'",
+        "https://*",
+        "wss://*.execute-api.us-east-1.amazonaws.com"
+      ),
+      connectSrc
+    );
   }
 
   @Test
