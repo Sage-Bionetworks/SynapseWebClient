@@ -14,6 +14,8 @@ import './log.js'
 // Install lazy-module load/link error diagnostics before anything else loads, so the
 // listeners are registered before any dynamically imported chunk can fail.
 import './moduleLoadDiagnostics.js'
+// Logs errors and promise rejections that nothing else on the page handled
+import './unhandledErrors.js'
 import React from 'react'
 import ReactDOM from 'react-dom'
 import ReactDOMClient from 'react-dom/client'

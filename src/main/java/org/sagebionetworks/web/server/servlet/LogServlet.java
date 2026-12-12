@@ -51,6 +51,7 @@ public class LogServlet extends HttpServlet {
     "swc.module_load.error",
     "swc.module_load.inspection",
     "swc.module_load.recovery",
+    "swc.unhandled_error",
     "src.error_boundary"
   );
 

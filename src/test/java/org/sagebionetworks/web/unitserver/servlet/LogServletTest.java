@@ -141,6 +141,19 @@ public class LogServletTest {
   }
 
   @Test
+  public void unhandledErrorEventAccepted() throws Exception {
+    String json =
+      "{\"severityText\":\"ERROR\",\"eventName\":\"swc.unhandled_error\"}";
+    when(mockRequest.getReader())
+      .thenReturn(new BufferedReader(new StringReader(json)));
+
+    servlet.doPost(mockRequest, mockResponse);
+
+    verify(mockResponse).setStatus(HttpServletResponse.SC_NO_CONTENT);
+    verify(mockLogger).info(anyString());
+  }
+
+  @Test
   public void missingEventNameRejected() throws Exception {
     String json = "{\"severityText\":\"ERROR\",\"body\":\"no event name\"}";
     when(mockRequest.getReader())
