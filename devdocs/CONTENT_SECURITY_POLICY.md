@@ -8,6 +8,7 @@ Every response from the web client carries a Content Security Policy (CSP) that 
 
 - `ALLOWED_SOURCES`: every stack.
 - `DEV_ALLOWED_SOURCES`: added only in development mode (`-Dorg.sagebionetworks.web.client.dev.mode=true`): the GWT code server, the Vite dev server, and local repository services.
+- `-Dorg.sagebionetworks.web.client.connect.src=<space-separated origins>`: added to the `connect-src` of both policies, for a server whose Synapse serves plain `http`, such as a local stack (its REST API and its S3 for uploads). Development mode cannot stand in for it, since it also points the page at the Vite dev server.
 
 `SYNAPSE_CDN` stands for the CDN of the requested site (`https://cdn-www.synapse.org`, `cdn-staging` or `cdn-tst`; see `HtmlInjectionFilter.getCdnHost`). A directive with no allowed source is `'none'`.
 

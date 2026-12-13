@@ -34,10 +34,10 @@ public class StackEndpoints {
     "org.sagebionetworks.web.client.dev.mode";
 
   /*
-    Space-separated sources the enforced policy's connect-src also allows, for a Synapse stack whose services are not
-    served over https, such as one run locally (its REST API and its S3 endpoint for uploads).
+    Space-separated sources both policies' connect-src also allow, for a Synapse stack whose services are not served
+    over https, such as one run locally (its REST API and its S3 endpoint for uploads).
    */
-  public static final String CONNECT_SRC =
+  public static final String CONNECT_SRC_PROPERTY_NAME =
     "org.sagebionetworks.web.client.connect.src";
 
   public static final String PARAM3 = "PARAM3";
