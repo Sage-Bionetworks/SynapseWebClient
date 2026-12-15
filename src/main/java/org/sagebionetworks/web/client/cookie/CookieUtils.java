@@ -1,5 +1,7 @@
 package org.sagebionetworks.web.client.cookie;
 
+import org.sagebionetworks.web.shared.PreviewHosts;
+
 /**
  * Simple helper utilities for storing data in cookies
  *
@@ -13,10 +15,14 @@ public class CookieUtils {
    *
    * @param hostName
    * @return Everything after the first occurrence of the character '.' (inclusive), if one exists. If
-   *         host name is undefined or does not contain the character, then this will return null.
+   *         host name is undefined, a preview host, or does not contain the character, then this will return null.
    */
   public static String getDomain(String hostName) {
-    if (hostName == null || "127.0.0.1".equals(hostName)) {
+    if (
+      hostName == null ||
+      "127.0.0.1".equals(hostName) ||
+      PreviewHosts.isPreviewHost(hostName)
+    ) {
       return null;
     }
     int dotIndex = hostName.indexOf('.');

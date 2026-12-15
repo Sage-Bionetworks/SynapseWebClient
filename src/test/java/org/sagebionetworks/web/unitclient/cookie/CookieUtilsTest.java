@@ -18,4 +18,10 @@ public class CookieUtilsTest {
     assertNull(CookieUtils.getDomain(null));
     assertNull(CookieUtils.getDomain(""));
   }
+
+  @Test
+  public void testGetDomainWithPreviewHost() {
+    assertNull(CookieUtils.getDomain("abc.previews.dev.synapse.org"));
+    assertNull(CookieUtils.getDomain("accounts-abc.previews.dev.synapse.org"));
+  }
 }

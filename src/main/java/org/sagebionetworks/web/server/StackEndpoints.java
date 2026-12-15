@@ -3,6 +3,7 @@ package org.sagebionetworks.web.server;
 import java.util.Properties;
 import java.util.logging.Logger;
 import org.sagebionetworks.SettingsLoader;
+import org.sagebionetworks.web.shared.PreviewHosts;
 
 public class StackEndpoints {
 
@@ -59,6 +60,17 @@ public class StackEndpoints {
 
   public static String getEndpoint(String host, String suffix) {
     return getEndpointPrefix(host) + suffix;
+  }
+
+  /**
+   * The endpoint the browser calls, which differs from {@link #getEndpoint(String, String)} only on a preview host:
+   * a preview serves the API on the page's own origin, while this server reaches it through the configured endpoint.
+   */
+  public static String getPublicEndpoint(String host, String suffix) {
+    if (PreviewHosts.isPreviewHost(host)) {
+      return "https://" + host.toLowerCase() + suffix;
+    }
+    return getEndpoint(host, suffix);
   }
 
   private static String getEndpointPrefix(String host) {
