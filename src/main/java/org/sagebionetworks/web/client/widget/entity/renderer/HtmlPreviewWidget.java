@@ -40,6 +40,8 @@ public class HtmlPreviewWidget implements IsWidget {
   protected RequestBuilderWrapper requestBuilder;
   protected SynapseJSNIUtils jsniUtils;
   protected String createdBy;
+  protected String entityId;
+  protected Long versionNumber;
   protected SynapseClientAsync synapseClient;
   protected PopupUtilsView popupUtils;
   protected GWTWrapper gwt;
@@ -75,11 +77,22 @@ public class HtmlPreviewWidget implements IsWidget {
 
   public void renderHTML(final String rawHtml) {
     view.setLoadingVisible(false);
-    view.configure(createdBy, rawHtml);
+    view.configure(
+      createdBy,
+      rawHtml,
+      entityId,
+      versionNumber == null ? null : versionNumber.doubleValue()
+    );
   }
 
-  public void configure(String synapseId, FileHandle fileHandle) {
+  public void configure(
+    String synapseId,
+    Long versionNumber,
+    FileHandle fileHandle
+  ) {
     this.createdBy = fileHandle.getCreatedBy();
+    this.entityId = synapseId;
+    this.versionNumber = versionNumber;
     fha = new FileHandleAssociation();
     fha.setAssociateObjectId(synapseId);
     fha.setAssociateObjectType(FileHandleAssociateType.FileEntity);

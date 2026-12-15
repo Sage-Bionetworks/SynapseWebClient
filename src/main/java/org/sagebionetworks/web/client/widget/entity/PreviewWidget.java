@@ -346,6 +346,7 @@ public class PreviewWidget
           ginInjector.getNbConvertPreviewWidget();
         nbConvertPreviewWidget.configure(
           bundle.getEntity().getId(),
+          fileEntity.getVersionNumber(),
           fileHandleToShow
         );
         view.setPreviewWidget(nbConvertPreviewWidget);
@@ -365,6 +366,7 @@ public class PreviewWidget
           ginInjector.getHtmlPreviewWidget();
         htmlPreviewWidget.configure(
           bundle.getEntity().getId(),
+          fileEntity.getVersionNumber(),
           fileHandleToShow
         );
         view.setPreviewWidget(htmlPreviewWidget);
