@@ -78,9 +78,14 @@ public class ClientLogScrubberTest {
 
   @Test(timeout = 2000)
   public void longInputsAreFast() {
-    ClientLogScrubber.scrub("x".repeat(100_000));
-    ClientLogScrubber.scrub("a.".repeat(50_000));
-    ClientLogScrubber.scrub("eyJ".repeat(30_000));
-    ClientLogScrubber.scrub("https://".repeat(10_000));
+    // None of these hold anything to scrub, so each comes back unchanged
+    for (String input : new String[] {
+      "x".repeat(100_000),
+      "a.".repeat(50_000),
+      "eyJ".repeat(30_000),
+      "https://".repeat(10_000),
+    }) {
+      assertEquals(input, ClientLogScrubber.scrub(input));
+    }
   }
 }
