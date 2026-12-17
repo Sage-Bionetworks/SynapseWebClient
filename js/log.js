@@ -167,14 +167,17 @@ function truncate(value, maxLength) {
   return value.slice(0, maxLength) + '…[truncated]'
 }
 
-// Removes secrets from URLs in error text: drops query/fragment (e.g. S3
-// signatures) and replaces route tokens with {token}. Same rules as
-// CSPReportServlet.scrubReportBody.
+// Removes secrets and personal information from error text: drops query/fragment
+// from URLs (e.g. S3 signatures), replaces route tokens with {token}, emails
+// (including %40 for @) with {email}, and JWTs with {token}. Same rules as
+// synapse-react-client's clientLog.ts and ClientLogScrubber on the server.
 export function scrub(value) {
   if (typeof value !== 'string') return value
   return value
     .replace(/(https?:\/\/[^\s?#'")]+)[?#][^\s'")]*/g, '$1')
     .replace(/(https?:\/\/[^\s/]+\/[A-Za-z]+:)[^\s'")]*/g, '$1{token}')
+    .replace(/(?<![\w.+-])[\w.+-]+(?:@|%40)[\w-]+(\.[\w-]+)+/gi, '{email}')
+    .replace(/\b(Bearer\s+)?eyJ[\w-]+\.[\w-]+\.[\w-]+/g, '{token}')
 }
 
 window.__swcLogClientError = function (eventName, message, stacktrace) {

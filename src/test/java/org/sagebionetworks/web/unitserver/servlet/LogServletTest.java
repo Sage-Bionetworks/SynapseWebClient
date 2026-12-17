@@ -178,4 +178,95 @@ public class LogServletTest {
 
     verify(mockResponse).setStatus(HttpServletResponse.SC_NO_CONTENT);
   }
+
+  @Test
+  public void scrubsClientStrings() throws Exception {
+    String json =
+      "{\"eventName\":\"src.error_boundary\"," +
+      "\"body\":{\"message\":\"failed for jane@example.org\",\"list\":[\"Bearer eyJa.eyJb.c\",5]}," +
+      "\"attributes\":{\"count\":3,\"nested\":{\"url\":\"https://x.org/f.txt?sig=secret\"}}}";
+    when(mockRequest.getReader())
+      .thenReturn(new BufferedReader(new StringReader(json)));
+    when(mockRequest.getHeader("User-Agent")).thenReturn("mockUserAgent");
+    when(mockRequest.getRemoteAddr()).thenReturn("1.2.3.4");
+
+    servlet.doPost(mockRequest, mockResponse);
+
+    verify(mockLogger).info(lineCaptor.capture());
+    String line = lineCaptor.getValue();
+    assertFalse(line.contains("jane@example.org"));
+    assertFalse(line.contains("eyJa"));
+    assertFalse(line.contains("secret"));
+    JSONObject jsonObject = new JSONObject(line);
+    JSONObject body = jsonObject.getJSONObject("body");
+    assertEquals("failed for {email}", body.getString("message"));
+    assertEquals("{token}", body.getJSONArray("list").getString(0));
+    assertEquals(5, body.getJSONArray("list").getInt(1));
+    JSONObject attributes = jsonObject.getJSONObject("attributes");
+    assertEquals(3, attributes.getInt("count"));
+    assertEquals(
+      "https://x.org/f.txt",
+      attributes.getJSONObject("nested").getString("url")
+    );
+    assertEquals("mockUserAgent", attributes.getString("user_agent.original"));
+    assertEquals("1.2.3.4", attributes.getString("client.address"));
+  }
+
+  @Test
+  public void scrubsStringBody() throws Exception {
+    String json =
+      "{\"eventName\":\"swc.uncaught_error\",\"body\":\"failed for jane@example.org\"}";
+    when(mockRequest.getReader())
+      .thenReturn(new BufferedReader(new StringReader(json)));
+
+    servlet.doPost(mockRequest, mockResponse);
+
+    verify(mockLogger).info(lineCaptor.capture());
+    assertEquals(
+      "failed for {email}",
+      new JSONObject(lineCaptor.getValue()).getString("body")
+    );
+  }
+
+  @Test
+  public void requestAtSizeLimitIsLogged() throws Exception {
+    when(mockRequest.getReader())
+      .thenReturn(
+        new BufferedReader(
+          new StringReader(recordOfLength(LogServlet.MAX_REQUEST_LENGTH))
+        )
+      );
+
+    servlet.doPost(mockRequest, mockResponse);
+
+    verify(mockResponse).setStatus(HttpServletResponse.SC_NO_CONTENT);
+    verify(mockLogger).info(anyString());
+  }
+
+  @Test
+  public void requestOverSizeLimitRejected() throws Exception {
+    when(mockRequest.getReader())
+      .thenReturn(
+        new BufferedReader(
+          new StringReader(recordOfLength(LogServlet.MAX_REQUEST_LENGTH + 1))
+        )
+      );
+
+    servlet.doPost(mockRequest, mockResponse);
+
+    verify(mockResponse)
+      .setStatus(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
+    verifyNoInteractions(mockLogger);
+  }
+
+  /**
+   * Returns a valid log record that is exactly the given number of characters long.
+   */
+  private static String recordOfLength(int length) {
+    String prefix = "{\"eventName\":\"src.error_boundary\",\"body\":\"";
+    String suffix = "\"}";
+    return (
+      prefix + "x".repeat(length - prefix.length() - suffix.length()) + suffix
+    );
+  }
 }

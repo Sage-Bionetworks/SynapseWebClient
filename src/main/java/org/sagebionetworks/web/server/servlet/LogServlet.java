@@ -11,13 +11,15 @@ import java.util.Set;
 import org.apache.commons.io.IOUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
  * Accepts log records from the browser and logs each as an OpenTelemetry-style JSON line
  * to portal.log (shipped to CloudWatch). Each line is the portal.log prefix, then " - {json}".
- * See devdocs/ClientLogs.md.
+ * Strings the client sends are scrubbed of URL secrets, emails and JWTs (see ClientLogScrubber), and requests over
+ * MAX_REQUEST_LENGTH are rejected. See devdocs/ClientLogs.md.
  */
 public class LogServlet extends HttpServlet {
 
@@ -56,6 +58,10 @@ public class LogServlet extends HttpServlet {
 
   private final transient Logger clientLog;
 
+  // Larger than any record SWC or synapse-react-client sends (they truncate messages and stack traces), so this only
+  // drops oversized requests from other senders before they're parsed and scrubbed
+  public static final int MAX_REQUEST_LENGTH = 64 * 1024;
+
   public LogServlet() {
     this(LogManager.getLogger(CLIENT_LOG_NAME));
   }
@@ -69,10 +75,24 @@ public class LogServlet extends HttpServlet {
 
   @Override
   public void doPost(HttpServletRequest request, HttpServletResponse response) {
+    // Read one character past the limit to tell whether the request is over it
+    char[] requestBuffer = new char[MAX_REQUEST_LENGTH + 1];
+    int requestLength;
+    try {
+      requestLength = IOUtils.read(request.getReader(), requestBuffer);
+    } catch (IOException e) {
+      response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+      return;
+    }
+    if (requestLength > MAX_REQUEST_LENGTH) {
+      response.setStatus(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
+      return;
+    }
+
     JSONObject logRecord;
     try {
-      logRecord = new JSONObject(IOUtils.toString(request.getReader()));
-    } catch (IOException | JSONException e) {
+      logRecord = new JSONObject(new String(requestBuffer, 0, requestLength));
+    } catch (JSONException e) {
       response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
       return;
     }
@@ -124,6 +144,7 @@ public class LogServlet extends HttpServlet {
     if (attributes == null) {
       attributes = new JSONObject();
     }
+    scrubStrings(attributes);
     // Set by the server, overriding anything the client sent
     attributes.put("user_agent.original", userAgent);
     attributes.put("client.address", clientAddress);
@@ -144,9 +165,29 @@ public class LogServlet extends HttpServlet {
       logLine.put("severityNumber", SEVERITY_NUMBERS.get(severityText));
     }
     logLine.put("eventName", logRecord.optString("eventName", null));
-    logLine.put("body", logRecord.opt("body"));
+    logLine.put("body", scrubStrings(logRecord.opt("body")));
     logLine.put("attributes", attributes);
     logLine.put("resource", resource);
     return logLine;
+  }
+
+  /**
+   * Scrubs every string in a client-sent JSON value (see ClientLogScrubber), including strings nested in objects and
+   * arrays, which are updated in place. Other values are returned unchanged.
+   */
+  static Object scrubStrings(Object value) {
+    if (value instanceof String string) {
+      return ClientLogScrubber.scrub(string);
+    }
+    if (value instanceof JSONObject object) {
+      for (String key : object.keySet()) {
+        object.put(key, scrubStrings(object.get(key)));
+      }
+    } else if (value instanceof JSONArray array) {
+      for (int i = 0; i < array.length(); i++) {
+        array.put(i, scrubStrings(array.get(i)));
+      }
+    }
+    return value;
   }
 }
