@@ -17,13 +17,6 @@ public class SynapseFooterProps extends ReactComponentProps {
     void run();
   }
 
-  @JsFunction
-  public interface Callback2 {
-    void run(String targetHref);
-  }
-
-  public Callback2 gotoPlace;
-
   Callback onExperimentalFeaturesSaved;
 
   @JsOverlay
@@ -31,14 +24,12 @@ public class SynapseFooterProps extends ReactComponentProps {
     String portalVersion,
     String srcVersion,
     String repoVersion,
-    Callback2 gotoPlace,
     Callback onExperimentalFeaturesSaved
   ) {
     SynapseFooterProps props = new SynapseFooterProps();
     props.portalVersion = portalVersion;
     props.srcVersion = srcVersion;
     props.repoVersion = repoVersion;
-    props.gotoPlace = gotoPlace;
     props.onExperimentalFeaturesSaved = onExperimentalFeaturesSaved;
     return props;
   }

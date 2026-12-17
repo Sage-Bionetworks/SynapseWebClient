@@ -76,7 +76,7 @@ public class SRC {
     public static ReactComponentType SynapseToastContainer;
     public static ReactComponentType<EmptyProps> OAuthManagement;
     public static ReactComponentType TrashCanList;
-    public static ReactComponentType<SynapseHomepageV2Props> SynapseHomepageV2;
+    public static ReactComponentType<EmptyProps> SynapseHomepageV2;
     public static ReactComponentType<SynapseGridProps> SynapseGrid;
     public static ReactComponentType<EntityTreeTableProps> EntityTreeTable;
     public static ReactComponentType<SynapseFooterProps> SynapseFooter;
@@ -144,7 +144,7 @@ public class SRC {
       EntityAclEditorModalProps
     > EntityAclEditorModal;
     public static ReactComponentType<SynapseChatProps> SynapseChat;
-    public static ReactComponentType<SynapseHomepageV2Props> SynapsePlansPage;
+    public static ReactComponentType<EmptyProps> SynapsePlansPage;
     public static ReactComponentType<
       RejectProfileValidationRequestModalProps
     > RejectProfileValidationRequestModal;
