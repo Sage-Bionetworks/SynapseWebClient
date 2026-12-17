@@ -135,6 +135,8 @@ public class BulkPresenterProxy extends AbstractActivity {
     // detect prefetch
     if (panel == null && eventBus == null) return;
     if (loading != null) loading.hide();
+    // The grid page fills the viewport and scrolls inside its grid, so a footer below it would make the page scroll
+    footer.setVisible(!(place instanceof GridPlace));
 
     // NOTE: DO NOT USE SHARED METHOD FOR runAsync(). GWT split points defined by GWT.runAsync() line
     // (attempt to pull out into shared method results in a single fragment!

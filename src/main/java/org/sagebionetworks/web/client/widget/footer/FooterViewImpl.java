@@ -63,6 +63,11 @@ public class FooterViewImpl implements FooterView, IsWidget {
   }
 
   @Override
+  public void setVisible(boolean visible) {
+    wrapper.setVisible(visible);
+  }
+
+  @Override
   public void open(String url) {
     DisplayUtils.newWindow(url, "_blank", "");
   }

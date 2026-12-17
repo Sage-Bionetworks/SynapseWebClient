@@ -109,4 +109,13 @@ public class FooterTest {
     footer.asWidget();
     verify(mockView).asWidget();
   }
+
+  @Test
+  public void testSetVisible() {
+    footer.setVisible(false);
+    verify(mockView).setVisible(false);
+
+    footer.setVisible(true);
+    verify(mockView).setVisible(true);
+  }
 }

@@ -73,4 +73,8 @@ public class Footer implements FooterView.Presenter, IsWidget {
   public void refresh() {
     view.refresh();
   }
+
+  public void setVisible(boolean visible) {
+    view.setVisible(visible);
+  }
 }
