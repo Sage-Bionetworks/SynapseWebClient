@@ -46,6 +46,8 @@ public class NbConvertPreviewWidget implements IsWidget {
   protected RequestBuilderWrapper requestBuilder;
   protected SynapseJSNIUtils jsniUtils;
   protected String createdBy;
+  protected String entityId;
+  protected Long versionNumber;
   protected SynapseClientAsync synapseClient;
   protected PopupUtilsView popupUtils;
   protected GWTWrapper gwt;
@@ -98,8 +100,14 @@ public class NbConvertPreviewWidget implements IsWidget {
     return stack;
   }
 
-  public void configure(String synapseId, FileHandle fileHandle) {
+  public void configure(
+    String synapseId,
+    Long versionNumber,
+    FileHandle fileHandle
+  ) {
     this.createdBy = fileHandle.getCreatedBy();
+    this.entityId = synapseId;
+    this.versionNumber = versionNumber;
     fha = new FileHandleAssociation();
     fha.setAssociateObjectId(synapseId);
     fha.setAssociateObjectType(FileHandleAssociateType.FileEntity);
@@ -146,7 +154,12 @@ public class NbConvertPreviewWidget implements IsWidget {
   public void renderHTML(String rawHtml) {
     String wrappedRawHtml = HTML_PREFIX + rawHtml + HTML_SUFFIX;
     view.setLoadingVisible(false);
-    view.configure(createdBy, wrappedRawHtml);
+    view.configure(
+      createdBy,
+      wrappedRawHtml,
+      entityId,
+      versionNumber == null ? null : versionNumber.doubleValue()
+    );
   }
 
   public void setPresignedUrl(String url) {
