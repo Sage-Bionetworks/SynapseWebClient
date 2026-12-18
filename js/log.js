@@ -48,6 +48,29 @@ function getVersions() {
   return versionsPromise
 }
 
+const FEATURE_FLAGS_PATH = 'Portal/featureflags'
+// Also turns off synapse-react-client's error-boundary logging
+// (clientLog.ts), so one switch stops both SWC and SRC client error logs
+const DISABLE_CLIENT_ERROR_LOGGING_FLAG = 'DISABLE_ERROR_BOUNDARY_LOGGING'
+
+let featureFlagsPromise = null
+
+/**
+ * Fetch and cache the feature flags (AWS AppConfig, via /Portal/featureflags).
+ * If they can't be fetched, no flags are set, so logging stays on.
+ */
+function getFeatureFlags() {
+  if (!featureFlagsPromise) {
+    featureFlagsPromise = fetch(
+      `${getPortalEndpoint().replace(/\/+$/, '')}/${FEATURE_FLAGS_PATH}`,
+      { mode: 'cors', credentials: 'omit' },
+    )
+      .then(res => res.json())
+      .catch(() => ({}))
+  }
+  return featureFlagsPromise
+}
+
 // The WAF (web application firewall) returns a 429 once an IP address sends
 // more than 500 log requests in 5 minutes (Synapse-Stack-Builder's
 // web-acl-template.json.vpt). Retry those with exponential backoff, starting at
@@ -124,11 +147,13 @@ export function pageAttributes() {
 }
 
 // Called from GWT (SynapseJSNIUtilsImpl.logClientError) to send uncaught errors
-// and upload failures to /Portal/log. Each distinct error is sent once per page
-// load, and at most MAX_CLIENT_ERRORS_PER_EVENT per eventName per tab, so a
+// and upload failures, and from unhandledErrors.js, to /Portal/log. Each
+// distinct error is sent once per page load, and at most
+// MAX_CLIENT_ERRORS_PER_EVENT per eventName per tab, so a
 // repeating error can't flood the logs (see PLFM-9565). Counts are kept per
 // eventName so one kind of error can't use up the budget for the others, and
 // are stored in sessionStorage so reloading the page doesn't reset them.
+// Nothing is sent while the DISABLE_ERROR_BOUNDARY_LOGGING feature flag is on.
 const MAX_CLIENT_ERRORS_PER_EVENT = 25
 const CLIENT_ERROR_COUNTS_KEY = 'swcClientErrorCounts'
 const seenClientErrors = new Set()
@@ -189,17 +214,22 @@ window.__swcLogClientError = function (eventName, message, stacktrace) {
     clientErrorCounts[eventName] = count + 1
     saveClientErrorCounts()
     const loggedMessage = truncate(scrubbedMessage, MAX_MESSAGE_LENGTH)
-    sendLog(
-      eventName,
-      'ERROR',
-      { message: loggedMessage },
-      {
-        'exception.message': loggedMessage,
-        'exception.stacktrace':
-          truncate(scrub(stacktrace), MAX_STACKTRACE_LENGTH) || undefined,
-        ...pageAttributes(),
-      },
-    )
+    getFeatureFlags()
+      .then(flags => {
+        if (flags && flags[DISABLE_CLIENT_ERROR_LOGGING_FLAG] === true) return
+        return sendLog(
+          eventName,
+          'ERROR',
+          { message: loggedMessage },
+          {
+            'exception.message': loggedMessage,
+            'exception.stacktrace':
+              truncate(scrub(stacktrace), MAX_STACKTRACE_LENGTH) || undefined,
+            ...pageAttributes(),
+          },
+        )
+      })
+      .catch(() => {})
   } catch {
     // Ignore failures here: this runs inside SWC's uncaught error handler, so
     // throwing would raise another error (and could trigger another log
