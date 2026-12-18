@@ -143,6 +143,54 @@ public class StackEndpointsTest {
   }
 
   @Test
+  public void testGetPublicEndpointWithPreviewHost() {
+    String internalEndpoint =
+      "https://repo-pvabc-0.dev.sagebase.org" + REPO_SUFFIX;
+    System.setProperty(REPO_ENDPOINT_KEY, internalEndpoint);
+
+    for (String host : new String[] {
+      "abc.previews.dev.synapse.org",
+      "ABC.previews.dev.synapse.org",
+    }) {
+      assertEquals(
+        "https://abc.previews.dev.synapse.org" + REPO_SUFFIX,
+        StackEndpoints.getPublicEndpoint(host, REPO_SUFFIX)
+      );
+      assertEquals(
+        "https://abc.previews.dev.synapse.org" + FILE_SUFFIX,
+        StackEndpoints.getPublicEndpoint(host, FILE_SUFFIX)
+      );
+      assertEquals(
+        "https://abc.previews.dev.synapse.org" + AUTH_SUFFIX,
+        StackEndpoints.getPublicEndpoint(host, AUTH_SUFFIX)
+      );
+      // the server keeps calling the preview's repo through the configured endpoint
+      assertEquals(
+        internalEndpoint,
+        StackEndpoints.getRepositoryServiceEndpoint(host)
+      );
+    }
+  }
+
+  @Test
+  public void testGetPublicEndpointWithNonPreviewHost() {
+    String[][] hostToPrefix = {
+      { "www.synapse.org", "https://repo-prod.prod.sagebase.org" },
+      { "staging.synapse.org", "https://repo-staging.prod.sagebase.org" },
+      { "tst.synapse.org", "https://repo-tst.prod.sagebase.org" },
+      { "dev.synapse.org", "https://repo-dev.dev.sagebase.org" },
+      { "localhost", "https://repo-prod.prod.sagebase.org" },
+      { "127.0.0.1", "https://repo-prod.prod.sagebase.org" },
+    };
+    for (String[] mapping : hostToPrefix) {
+      assertEquals(
+        mapping[1] + REPO_SUFFIX,
+        StackEndpoints.getPublicEndpoint(mapping[0], REPO_SUFFIX)
+      );
+    }
+  }
+
+  @Test
   public void testEndpointConstructionFallbackToProd() {
     String requestHostName = "some-other-host-for-the-portal.net";
     String expected = "https://repo-prod.prod.sagebase.org";

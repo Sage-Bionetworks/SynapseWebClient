@@ -76,19 +76,18 @@ public class StackConfigServiceImpl
   public HashMap<String, String> getSynapseProperties() {
     HashMap<String, String> properties =
       PortalPropertiesHolder.getPropertiesMap();
+    String host = this.getRequestHost();
     properties.put(
       WebConstants.REPO_SERVICE_URL_KEY,
-      StackEndpoints.getRepositoryServiceEndpoint(this.getRequestHost())
+      StackEndpoints.getPublicEndpoint(host, StackEndpoints.REPO_SUFFIX)
     );
     properties.put(
       WebConstants.FILE_SERVICE_URL_KEY,
-      StackEndpoints.getFileServiceEndpoint(this.getRequestHost())
+      StackEndpoints.getPublicEndpoint(host, StackEndpoints.FILE_SUFFIX)
     );
     properties.put(
       WebConstants.AUTH_PUBLIC_SERVICE_URL_KEY,
-      StackEndpoints.getAuthenticationServicePublicEndpoint(
-        this.getRequestHost()
-      )
+      StackEndpoints.getPublicEndpoint(host, StackEndpoints.AUTH_SUFFIX)
     );
     properties.put(
       WebConstants.SYNAPSE_VERSION_KEY,

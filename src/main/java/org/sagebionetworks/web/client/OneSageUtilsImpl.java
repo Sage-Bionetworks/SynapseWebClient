@@ -4,6 +4,7 @@ import static org.sagebionetworks.web.shared.WebConstants.ONESAGE_ACCOUNT_SETTIN
 
 import com.google.gwt.user.client.Window;
 import javax.inject.Inject;
+import org.sagebionetworks.web.shared.PreviewHosts;
 import org.sagebionetworks.web.shared.WebConstants;
 
 public class OneSageUtilsImpl implements OneSageUtils {
@@ -16,8 +17,13 @@ public class OneSageUtilsImpl implements OneSageUtils {
   }
 
   private String getHostForOneSage() {
+    String hostName = gwtWrapper.getHostName().toLowerCase();
+    String previewId = PreviewHosts.getPreviewId(hostName);
+    if (previewId != null) {
+      return PreviewHosts.getAccountsOrigin(previewId);
+    }
     // SWC-6533: We do not want to stack hop for Prod and Staging
-    switch (gwtWrapper.getHostName().toLowerCase()) {
+    switch (hostName) {
       case "staging.synapse.org":
         return "https://staging.accounts.synapse.org";
       case "dev.synapse.org":

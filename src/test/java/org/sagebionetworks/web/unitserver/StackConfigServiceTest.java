@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.HashMap;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
@@ -28,6 +29,7 @@ import org.sagebionetworks.web.server.servlet.StackConfigServiceImpl;
 import org.sagebionetworks.web.server.servlet.SynapseClientImpl;
 import org.sagebionetworks.web.server.servlet.SynapseProvider;
 import org.sagebionetworks.web.server.servlet.TokenProvider;
+import org.sagebionetworks.web.shared.WebConstants;
 import org.sagebionetworks.web.shared.exceptions.RestServiceException;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -109,6 +111,33 @@ public class StackConfigServiceTest {
       .getSynapseProperties()
       .get(SynapseClientImpl.DEFAULT_STORAGE_ID_PROPERTY_KEY);
     assertNotNull(defaultStorageId);
+  }
+
+  @Test
+  public void testGetSynapsePropertiesWithPreviewHost() {
+    when(mockRequest.getRequestURL())
+      .thenReturn(
+        new StringBuffer(
+          "https://abc.previews.dev.synapse.org/Portal/stackConfig"
+        )
+      );
+
+    // call under test
+    HashMap<String, String> properties =
+      stackConfigService.getSynapseProperties();
+
+    assertEquals(
+      "https://abc.previews.dev.synapse.org/repo/v1",
+      properties.get(WebConstants.REPO_SERVICE_URL_KEY)
+    );
+    assertEquals(
+      "https://abc.previews.dev.synapse.org/file/v1",
+      properties.get(WebConstants.FILE_SERVICE_URL_KEY)
+    );
+    assertEquals(
+      "https://abc.previews.dev.synapse.org/auth/v1",
+      properties.get(WebConstants.AUTH_PUBLIC_SERVICE_URL_KEY)
+    );
   }
 
   @Test

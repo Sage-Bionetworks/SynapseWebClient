@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.sagebionetworks.web.server.servlet.filter.CORSFilter.ACCESS_CONTROL_ALLOW_CREDENTIALS_HEADER;
@@ -150,6 +151,64 @@ public class CORSFilterTest {
     verify(mockResponse)
       .addHeader(ACCESS_CONTROL_ALLOW_ORIGIN_HEADER, DEFAULT_ALLOW_ORIGIN);
     // and Access-Control-Allow-Credentials is not added to the response
+    verify(mockResponse, never())
+      .addHeader(ACCESS_CONTROL_ALLOW_CREDENTIALS_HEADER, "true");
+  }
+
+  @Test
+  public void testPreviewAccountsOrigin() throws ServletException, IOException {
+    when(mockRequest.getServerName())
+      .thenReturn("abc.previews.dev.synapse.org");
+    when(mockRequest.getHeader(ORIGIN_HEADER))
+      .thenReturn("https://accounts-abc.previews.dev.synapse.org");
+
+    // call under test
+    filter.testFilter(mockRequest, mockResponse, mockFilterChain);
+
+    verify(mockResponse)
+      .addHeader(
+        ACCESS_CONTROL_ALLOW_ORIGIN_HEADER,
+        "https://accounts-abc.previews.dev.synapse.org"
+      );
+    verify(mockResponse)
+      .addHeader(ACCESS_CONTROL_ALLOW_CREDENTIALS_HEADER, "true");
+  }
+
+  @Test
+  public void testOtherPreviewOriginCannotUseCredentials()
+    throws ServletException, IOException {
+    when(mockRequest.getServerName())
+      .thenReturn("abc.previews.dev.synapse.org");
+    String[] origins = {
+      "https://accounts-xyz.previews.dev.synapse.org",
+      "https://xyz.previews.dev.synapse.org",
+      "http://accounts-abc.previews.dev.synapse.org",
+    };
+    for (String origin : origins) {
+      when(mockRequest.getHeader(ORIGIN_HEADER)).thenReturn(origin);
+
+      // call under test
+      filter.testFilter(mockRequest, mockResponse, mockFilterChain);
+    }
+
+    verify(mockResponse, times(origins.length))
+      .addHeader(ACCESS_CONTROL_ALLOW_ORIGIN_HEADER, DEFAULT_ALLOW_ORIGIN);
+    verify(mockResponse, never())
+      .addHeader(ACCESS_CONTROL_ALLOW_CREDENTIALS_HEADER, "true");
+  }
+
+  @Test
+  public void testPreviewAccountsOriginOnNonPreviewHostCannotUseCredentials()
+    throws ServletException, IOException {
+    when(mockRequest.getServerName()).thenReturn("www.synapse.org");
+    when(mockRequest.getHeader(ORIGIN_HEADER))
+      .thenReturn("https://accounts-abc.previews.dev.synapse.org");
+
+    // call under test
+    filter.testFilter(mockRequest, mockResponse, mockFilterChain);
+
+    verify(mockResponse)
+      .addHeader(ACCESS_CONTROL_ALLOW_ORIGIN_HEADER, DEFAULT_ALLOW_ORIGIN);
     verify(mockResponse, never())
       .addHeader(ACCESS_CONTROL_ALLOW_CREDENTIALS_HEADER, "true");
   }
