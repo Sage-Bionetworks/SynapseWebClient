@@ -2,12 +2,14 @@ package org.sagebionetworks.web.unitserver.servlet;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -16,11 +18,15 @@ import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URL;
+import java.net.URLConnection;
+import java.net.URLStreamHandler;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -157,6 +163,85 @@ public class FileHandleAssociationServletTest {
       .when(responseOutputStream)
       .write(any(byte[].class));
     return captured;
+  }
+
+  /**
+   * Configure {@link #mockSynapse#getFileURL} to return a URL whose response states the given
+   * Content-Type.
+   */
+  private void stubUpstreamContentType(String contentType) throws Exception {
+    URLStreamHandler handler = new URLStreamHandler() {
+      @Override
+      protected URLConnection openConnection(URL url) {
+        return new URLConnection(url) {
+          @Override
+          public void connect() {}
+
+          @Override
+          public String getContentType() {
+            return contentType;
+          }
+
+          @Override
+          public InputStream getInputStream() {
+            return new ByteArrayInputStream("contents".getBytes());
+          }
+        };
+      }
+    };
+    when(mockSynapse.getFileURL(any(FileHandleAssociation.class)))
+      .thenReturn(new URL(null, "https://s3.amazonaws.com/file", handler));
+  }
+
+  private static final FileHandleAssociateType[] STREAMED_TYPES = {
+    FileHandleAssociateType.UserProfileAttachment,
+    FileHandleAssociateType.TeamAttachment,
+    FileHandleAssociateType.DataAccessRequestAttachment,
+  };
+
+  private HttpServletResponse getStreamedResponse(
+    FileHandleAssociateType type,
+    String upstreamContentType
+  ) throws Exception {
+    when(
+      mockRequest.getParameter(WebConstants.ASSOCIATED_OBJECT_TYPE_PARAM_KEY)
+    )
+      .thenReturn(type.toString());
+    stubUpstreamContentType(upstreamContentType);
+    HttpServletResponse response = mock(HttpServletResponse.class);
+    when(response.getOutputStream()).thenReturn(responseOutputStream);
+    servlet.doGet(mockRequest, response);
+    return response;
+  }
+
+  @Test
+  public void testDoGetStreamedInlineTypeSendsMediaType() throws Exception {
+    for (FileHandleAssociateType type : STREAMED_TYPES) {
+      HttpServletResponse response = getStreamedResponse(
+        type,
+        "Image/PNG; charset=binary"
+      );
+
+      verify(response).setContentType("image/png");
+      verify(response).setHeader("Content-Disposition", "inline");
+      verify(response).setHeader("X-Content-Type-Options", "nosniff");
+    }
+  }
+
+  @Test
+  public void testDoGetStreamedNonInlineTypeForcesDownload() throws Exception {
+    for (FileHandleAssociateType type : STREAMED_TYPES) {
+      for (String contentType : new String[] {
+        "text/html",
+        "image/svg+xml",
+        null,
+      }) {
+        HttpServletResponse response = getStreamedResponse(type, contentType);
+
+        verify(response).setHeader("Content-Disposition", "attachment");
+        verify(response).setHeader("X-Content-Type-Options", "nosniff");
+      }
+    }
   }
 
   @Test
@@ -316,46 +401,41 @@ public class FileHandleAssociationServletTest {
   }
 
   @Test
-  public void testIsSafeToDisplayInline() {
-    // Whitelisted types.
-    assertTrue(
-      FileHandleAssociationServlet.isSafeToDisplayInline("application/pdf")
-    );
-    assertTrue(FileHandleAssociationServlet.isSafeToDisplayInline("image/png"));
-    assertTrue(
-      FileHandleAssociationServlet.isSafeToDisplayInline("image/jpeg")
-    );
-    assertTrue(FileHandleAssociationServlet.isSafeToDisplayInline("image/gif"));
-    assertTrue(
-      FileHandleAssociationServlet.isSafeToDisplayInline("image/webp")
-    );
-    // Case- and parameter-tolerant.
-    assertTrue(
-      FileHandleAssociationServlet.isSafeToDisplayInline(
+  public void testGetInlineContentType() {
+    for (String safe : new String[] {
+      "application/pdf",
+      "image/png",
+      "image/jpeg",
+      "image/gif",
+      "image/webp",
+    }) {
+      assertEquals(
+        safe,
+        FileHandleAssociationServlet.getInlineContentType(safe)
+      );
+    }
+    // Case- and parameter-tolerant; the result carries only the media type.
+    assertEquals(
+      "application/pdf",
+      FileHandleAssociationServlet.getInlineContentType(
         "Application/PDF; charset=binary"
       )
     );
-    // SVG is XML and can execute JS — must not be inline.
-    assertTrue(
-      !FileHandleAssociationServlet.isSafeToDisplayInline("image/svg+xml")
-    );
-    assertTrue(
-      !FileHandleAssociationServlet.isSafeToDisplayInline("text/html")
-    );
-    assertTrue(
-      !FileHandleAssociationServlet.isSafeToDisplayInline(
-        "application/xhtml+xml"
-      )
-    );
-    assertTrue(
-      !FileHandleAssociationServlet.isSafeToDisplayInline("text/plain")
-    );
-    assertTrue(
-      !FileHandleAssociationServlet.isSafeToDisplayInline(
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-      )
-    );
-    assertTrue(!FileHandleAssociationServlet.isSafeToDisplayInline(null));
+    for (String unsafe : new String[] {
+      "image/svg+xml", // XML that can execute JS
+      "text/html",
+      "application/xhtml+xml",
+      "text/plain",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "",
+      ";",
+      null,
+    }) {
+      assertNull(
+        unsafe,
+        FileHandleAssociationServlet.getInlineContentType(unsafe)
+      );
+    }
   }
 
   @Test

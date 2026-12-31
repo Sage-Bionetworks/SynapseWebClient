@@ -112,16 +112,11 @@ public class FileHandleAssociationServlet extends HttpServlet {
           )
         ) {
           // cache for a long time, and send the bytes back
-          response.setHeader(
-            "Cache-Control",
-            "max-age=" + GWTAllCacheFilter.CACHE_TIME_SECONDS
+          streamFile(
+            resolvedUrl,
+            "max-age=" + GWTAllCacheFilter.CACHE_TIME_SECONDS,
+            response
           );
-          try (
-            InputStream in = resolvedUrl.openStream();
-            OutputStream out = response.getOutputStream()
-          ) {
-            IOUtils.copy(in, out);
-          }
         } else if (
           FileHandleAssociateType.DataAccessRequestAttachment.equals(
             fha.getAssociateObjectType()
@@ -129,27 +124,8 @@ public class FileHandleAssociationServlet extends HttpServlet {
         ) {
           // SWC-7960: Stream Data Access Request attachments (eDUCs, traditional DUCs, IRB
           // approvals, etc.) same-origin so an iframe preview isn't blocked by CORS on the S3 hop.
-          URLConnection connection = resolvedUrl.openConnection();
-          String upstreamContentType = connection.getContentType();
-          if (upstreamContentType != null) {
-            response.setContentType(upstreamContentType);
-          }
-          // Serving user-uploaded content same-origin: only allow inline preview for types we know
-          // can't script (PDF and raster images); everything else is forced to download to prevent
-          // stored XSS via an uploaded HTML/SVG file.
-          String disposition = isSafeToDisplayInline(upstreamContentType)
-            ? "inline"
-            : "attachment";
-          response.setHeader("Content-Disposition", disposition);
-          response.setHeader("X-Content-Type-Options", "nosniff");
           // Attachments may contain identifying information; never store.
-          response.setHeader("Cache-Control", "no-store");
-          try (
-            InputStream in = connection.getInputStream();
-            OutputStream out = response.getOutputStream()
-          ) {
-            IOUtils.copy(in, out);
-          }
+          streamFile(resolvedUrl, "no-store", response);
         } else {
           response.sendRedirect(resolvedUrl.toString());
         }
@@ -161,6 +137,38 @@ public class FileHandleAssociationServlet extends HttpServlet {
         FileHandleAssociationServlet.ERROR_PLACE +
         URLEncoder.encode(e.getMessage())
       );
+    }
+  }
+
+  /**
+   * Sends the bytes of a user-uploaded file from the app's own origin. Only types on the inline
+   * whitelist are displayed; everything else is forced to download.
+   */
+  private static void streamFile(
+    URL url,
+    String cacheControl,
+    HttpServletResponse response
+  ) throws IOException {
+    URLConnection connection = url.openConnection();
+    String upstreamContentType = connection.getContentType();
+    String inlineContentType = getInlineContentType(upstreamContentType);
+    if (inlineContentType != null) {
+      // The matched media type, not the upstream header
+      response.setContentType(inlineContentType);
+      response.setHeader("Content-Disposition", "inline");
+    } else {
+      if (upstreamContentType != null) {
+        response.setContentType(upstreamContentType);
+      }
+      response.setHeader("Content-Disposition", "attachment");
+    }
+    response.setHeader(WebConstants.CONTENT_TYPE_OPTIONS, WebConstants.NOSNIFF);
+    response.setHeader(WebConstants.CACHE_CONTROL_KEY, cacheControl);
+    try (
+      InputStream in = connection.getInputStream();
+      OutputStream out = response.getOutputStream()
+    ) {
+      IOUtils.copy(in, out);
     }
   }
 
@@ -197,30 +205,27 @@ public class FileHandleAssociationServlet extends HttpServlet {
   }
 
   /**
-   * Whitelist of Content-Types considered safe to render inline in the browser when serving
-   * user-uploaded content from the app's own origin. Deliberately excludes SVG (can execute JS),
-   * HTML, XML, and everything else — those must be forced to download.
+   * The Content-Type to send when displaying user-uploaded content inline from the app's own origin,
+   * or null if it must be forced to download. Only PDF and raster images are displayed inline: SVG,
+   * HTML, XML and everything else could execute JS.
+   *
+   * @param contentType the file's Content-Type, which may have parameters
+   * @return the media type, without parameters
    */
-  public static boolean isSafeToDisplayInline(String contentType) {
+  public static String getInlineContentType(String contentType) {
     if (contentType == null) {
-      return false;
+      return null;
     }
-    // Strip parameters like "; charset=..." and normalize.
-    String type = contentType.toLowerCase();
-    int semi = type.indexOf(';');
-    if (semi >= 0) {
-      type = type.substring(0, semi);
-    }
-    type = type.trim();
-    switch (type) {
+    String mediaType = contentType.split(";", 2)[0].trim().toLowerCase();
+    switch (mediaType) {
       case "application/pdf":
       case "image/png":
       case "image/jpeg":
       case "image/gif":
       case "image/webp":
-        return true;
+        return mediaType;
       default:
-        return false;
+        return null;
     }
   }
 }
