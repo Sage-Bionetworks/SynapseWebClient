@@ -8,10 +8,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.net.URL;
 import java.net.URLConnection;
 import java.net.URLEncoder;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import org.apache.commons.io.IOUtils;
 import org.sagebionetworks.client.SynapseClient;
 import org.sagebionetworks.client.exceptions.SynapseException;
@@ -30,6 +31,9 @@ public class FileHandleAssociationServlet extends HttpServlet {
 
   public static final String ERROR_PLACE = "Error:";
   private static final long serialVersionUID = 1L;
+  private static final Logger logger = Logger.getLogger(
+    FileHandleAssociationServlet.class.getName()
+  );
   protected static final ThreadLocal<HttpServletRequest> perThreadRequest =
     new ThreadLocal<HttpServletRequest>();
   private SynapseProvider synapseProvider = new SynapseProviderImpl();
@@ -142,33 +146,49 @@ public class FileHandleAssociationServlet extends HttpServlet {
 
   /**
    * Sends the bytes of a user-uploaded file from the app's own origin. Only types on the inline
-   * whitelist are displayed; everything else is forced to download.
+   * whitelist are displayed; everything else is forced to download. Answers 502 if the file can't be
+   * read.
    */
   private static void streamFile(
     URL url,
     String cacheControl,
     HttpServletResponse response
-  ) throws IOException {
-    URLConnection connection = url.openConnection();
-    String upstreamContentType = connection.getContentType();
-    String inlineContentType = getInlineContentType(upstreamContentType);
-    if (inlineContentType != null) {
-      // The matched media type, not the upstream header
-      response.setContentType(inlineContentType);
-      response.setHeader("Content-Disposition", "inline");
-    } else {
-      if (upstreamContentType != null) {
-        response.setContentType(upstreamContentType);
+  ) {
+    try {
+      URLConnection connection = url.openConnection();
+      try (InputStream in = connection.getInputStream()) {
+        String upstreamContentType = connection.getContentType();
+        String inlineContentType = getInlineContentType(upstreamContentType);
+        if (inlineContentType != null) {
+          // The matched media type, not the upstream header
+          response.setContentType(inlineContentType);
+          response.setHeader("Content-Disposition", "inline");
+        } else {
+          if (upstreamContentType != null) {
+            response.setContentType(upstreamContentType);
+          }
+          response.setHeader("Content-Disposition", "attachment");
+        }
+        response.setHeader(
+          WebConstants.CONTENT_TYPE_OPTIONS,
+          WebConstants.NOSNIFF
+        );
+        response.setHeader(WebConstants.CACHE_CONTROL_KEY, cacheControl);
+        // Left open for the container to close, so a failed copy can still be answered with an error
+        IOUtils.copy(in, response.getOutputStream());
       }
-      response.setHeader("Content-Disposition", "attachment");
-    }
-    response.setHeader(WebConstants.CONTENT_TYPE_OPTIONS, WebConstants.NOSNIFF);
-    response.setHeader(WebConstants.CACHE_CONTROL_KEY, cacheControl);
-    try (
-      InputStream in = connection.getInputStream();
-      OutputStream out = response.getOutputStream()
-    ) {
-      IOUtils.copy(in, out);
+    } catch (IOException e) {
+      // Not the exception's message: it can contain the presigned URL
+      logger.log(
+        Level.WARNING,
+        "Could not stream a file from {0}: {1}",
+        new Object[] { url.getHost(), e.getClass().getName() }
+      );
+      if (!response.isCommitted()) {
+        response.resetBuffer();
+        response.setHeader(WebConstants.CACHE_CONTROL_KEY, "no-store");
+        response.setStatus(HttpServletResponse.SC_BAD_GATEWAY);
+      }
     }
   }
 

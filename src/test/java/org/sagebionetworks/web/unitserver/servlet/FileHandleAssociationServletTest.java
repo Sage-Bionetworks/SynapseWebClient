@@ -175,7 +175,9 @@ public class FileHandleAssociationServletTest {
       protected URLConnection openConnection(URL url) {
         return new URLConnection(url) {
           @Override
-          public void connect() {}
+          public void connect() {
+            // No network connection to open
+          }
 
           @Override
           public String getContentType() {
@@ -242,6 +244,42 @@ public class FileHandleAssociationServletTest {
         verify(response).setHeader("X-Content-Type-Options", "nosniff");
       }
     }
+  }
+
+  @Test
+  public void testDoGetStreamedFileUnavailable() throws Exception {
+    for (FileHandleAssociateType type : STREAMED_TYPES) {
+      when(
+        mockRequest.getParameter(WebConstants.ASSOCIATED_OBJECT_TYPE_PARAM_KEY)
+      )
+        .thenReturn(type.toString());
+      when(mockSynapse.getFileURL(any(FileHandleAssociation.class)))
+        .thenReturn(new URL("file:///does-not-exist/file.png"));
+      HttpServletResponse response = mock(HttpServletResponse.class);
+
+      servlet.doGet(mockRequest, response);
+
+      verify(response).setStatus(HttpServletResponse.SC_BAD_GATEWAY);
+      verify(response).setHeader("Cache-Control", "no-store");
+      verify(response, never()).getOutputStream();
+    }
+  }
+
+  @Test
+  public void testDoGetStreamedFileFailsAfterResponseCommitted()
+    throws Exception {
+    when(
+      mockRequest.getParameter(WebConstants.ASSOCIATED_OBJECT_TYPE_PARAM_KEY)
+    )
+      .thenReturn(FileHandleAssociateType.UserProfileAttachment.toString());
+    stubUpstreamContentType("image/png");
+    when(mockResponse.getOutputStream()).thenThrow(new IOException("closed"));
+    when(mockResponse.isCommitted()).thenReturn(true);
+
+    servlet.doGet(mockRequest, mockResponse);
+
+    verify(mockResponse, never()).setStatus(anyInt());
+    verify(mockResponse, never()).resetBuffer();
   }
 
   @Test
