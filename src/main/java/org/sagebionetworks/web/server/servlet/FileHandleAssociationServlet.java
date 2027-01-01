@@ -8,10 +8,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
+import java.net.HttpURLConnection;
 import java.net.URL;
-import java.net.URLConnection;
 import java.net.URLEncoder;
+import java.util.Set;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import java.util.regex.Pattern;
 import org.apache.commons.io.IOUtils;
 import org.sagebionetworks.client.SynapseClient;
 import org.sagebionetworks.client.exceptions.SynapseException;
@@ -30,6 +33,18 @@ public class FileHandleAssociationServlet extends HttpServlet {
 
   public static final String ERROR_PLACE = "Error:";
   private static final long serialVersionUID = 1L;
+  private static final Logger logger = Logger.getLogger(
+    FileHandleAssociationServlet.class.getName()
+  );
+  private static final Set<String> FILE_STORE_HOSTS = Set.of(
+    "data.prod.sagebase.org",
+    "data.dev.sagebase.org",
+    "storage.googleapis.com"
+  );
+  // S3 endpoints: path-style, virtual-hosted, regional, dualstack, accelerate and access points
+  private static final Pattern S3_HOST = Pattern.compile(
+    "(.+\\.)?s3([.-]([a-z]{2}(-gov)?-[a-z]+-\\d|accelerate|accesspoint|dualstack))*+\\.amazonaws\\.com"
+  );
   protected static final ThreadLocal<HttpServletRequest> perThreadRequest =
     new ThreadLocal<HttpServletRequest>();
   private SynapseProvider synapseProvider = new SynapseProviderImpl();
@@ -103,53 +118,11 @@ public class FileHandleAssociationServlet extends HttpServlet {
         fha.setAssociateObjectType(FileHandleAssociateType.valueOf(objectType));
         fha.setFileHandleId(fileHandleId);
         URL resolvedUrl = client.getFileURL(fha);
-        if (
-          FileHandleAssociateType.UserProfileAttachment.equals(
-            fha.getAssociateObjectType()
-          ) ||
-          FileHandleAssociateType.TeamAttachment.equals(
-            fha.getAssociateObjectType()
-          )
-        ) {
-          // cache for a long time, and send the bytes back
-          response.setHeader(
-            "Cache-Control",
-            "max-age=" + GWTAllCacheFilter.CACHE_TIME_SECONDS
-          );
-          try (
-            InputStream in = resolvedUrl.openStream();
-            OutputStream out = response.getOutputStream()
-          ) {
-            IOUtils.copy(in, out);
-          }
-        } else if (
-          FileHandleAssociateType.DataAccessRequestAttachment.equals(
-            fha.getAssociateObjectType()
-          )
-        ) {
-          // SWC-7960: Stream Data Access Request attachments (eDUCs, traditional DUCs, IRB
-          // approvals, etc.) same-origin so an iframe preview isn't blocked by CORS on the S3 hop.
-          URLConnection connection = resolvedUrl.openConnection();
-          String upstreamContentType = connection.getContentType();
-          if (upstreamContentType != null) {
-            response.setContentType(upstreamContentType);
-          }
-          // Serving user-uploaded content same-origin: only allow inline preview for types we know
-          // can't script (PDF and raster images); everything else is forced to download to prevent
-          // stored XSS via an uploaded HTML/SVG file.
-          String disposition = isSafeToDisplayInline(upstreamContentType)
-            ? "inline"
-            : "attachment";
-          response.setHeader("Content-Disposition", disposition);
-          response.setHeader("X-Content-Type-Options", "nosniff");
-          // Attachments may contain identifying information; never store.
-          response.setHeader("Cache-Control", "no-store");
-          try (
-            InputStream in = connection.getInputStream();
-            OutputStream out = response.getOutputStream()
-          ) {
-            IOUtils.copy(in, out);
-          }
+        String cacheControl = getStreamedCacheControl(
+          fha.getAssociateObjectType()
+        );
+        if (cacheControl != null && isFileStoreUrl(resolvedUrl)) {
+          streamFile(resolvedUrl, cacheControl, response);
         } else {
           response.sendRedirect(resolvedUrl.toString());
         }
@@ -161,6 +134,97 @@ public class FileHandleAssociationServlet extends HttpServlet {
         FileHandleAssociationServlet.ERROR_PLACE +
         URLEncoder.encode(e.getMessage())
       );
+    }
+  }
+
+  /**
+   * The Cache-Control of the types whose bytes are sent back by this servlet, or null for the types
+   * that redirect to the file's URL.
+   */
+  private static String getStreamedCacheControl(FileHandleAssociateType type) {
+    switch (type) {
+      case UserProfileAttachment, TeamAttachment:
+        // cache for a long time
+        return "max-age=" + GWTAllCacheFilter.CACHE_TIME_SECONDS;
+      case DataAccessRequestAttachment:
+        // SWC-7960: Stream Data Access Request attachments (eDUCs, traditional DUCs, IRB
+        // approvals, etc.) same-origin so an iframe preview isn't blocked by CORS on the S3 hop.
+        // Attachments may contain identifying information; never store.
+        return "no-store";
+      default:
+        return null;
+    }
+  }
+
+  /**
+   * Whether the URL is on one of the stores that hold Synapse files: the Synapse download hosts, S3
+   * (including custom storage locations) and Google Cloud Storage.
+   */
+  public static boolean isFileStoreUrl(URL url) {
+    String host = url.getHost().toLowerCase();
+    return (
+      "https".equalsIgnoreCase(url.getProtocol()) &&
+      (FILE_STORE_HOSTS.contains(host) || S3_HOST.matcher(host).matches())
+    );
+  }
+
+  /**
+   * Sends the bytes of a user-uploaded file from the app's own origin. Only types on the inline
+   * whitelist are displayed; everything else is forced to download. If the file can't be sent,
+   * answers 502, or only logs when part of the response has already been sent.
+   */
+  private static void streamFile(
+    URL url,
+    String cacheControl,
+    HttpServletResponse response
+  ) {
+    try {
+      HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+      connection.setInstanceFollowRedirects(false);
+      int status = connection.getResponseCode();
+      if (status != HttpURLConnection.HTTP_OK) {
+        handleStreamFailure(url, "status " + status, response);
+        return;
+      }
+      try (InputStream in = connection.getInputStream()) {
+        String inlineContentType = getInlineContentType(
+          connection.getContentType()
+        );
+        if (inlineContentType != null) {
+          response.setContentType(inlineContentType);
+          response.setHeader("Content-Disposition", "inline");
+        } else {
+          response.setContentType("application/octet-stream");
+          response.setHeader("Content-Disposition", "attachment");
+        }
+        response.setHeader(
+          WebConstants.CONTENT_TYPE_OPTIONS,
+          WebConstants.NOSNIFF
+        );
+        response.setHeader(WebConstants.CACHE_CONTROL_KEY, cacheControl);
+        // Left open for the container to close, so a failed copy can still be answered with an error
+        IOUtils.copy(in, response.getOutputStream());
+      }
+    } catch (IOException e) {
+      // Not the exception's message: it can contain the presigned URL
+      handleStreamFailure(url, e.getClass().getName(), response);
+    }
+  }
+
+  private static void handleStreamFailure(
+    URL url,
+    String reason,
+    HttpServletResponse response
+  ) {
+    logger.log(
+      Level.WARNING,
+      "Reading a file from {0} or sending it to the client failed: {1}",
+      new Object[] { url.getHost(), reason }
+    );
+    if (!response.isCommitted()) {
+      response.resetBuffer();
+      response.setHeader(WebConstants.CACHE_CONTROL_KEY, "no-store");
+      response.setStatus(HttpServletResponse.SC_BAD_GATEWAY);
     }
   }
 
@@ -197,30 +261,27 @@ public class FileHandleAssociationServlet extends HttpServlet {
   }
 
   /**
-   * Whitelist of Content-Types considered safe to render inline in the browser when serving
-   * user-uploaded content from the app's own origin. Deliberately excludes SVG (can execute JS),
-   * HTML, XML, and everything else — those must be forced to download.
+   * The Content-Type to send when displaying user-uploaded content inline from the app's own origin,
+   * or null if it must be forced to download. Only PDF and raster images are displayed inline: SVG,
+   * HTML, XML and everything else could execute JS.
+   *
+   * @param contentType the file's Content-Type, which may have parameters
+   * @return the media type, without parameters
    */
-  public static boolean isSafeToDisplayInline(String contentType) {
+  public static String getInlineContentType(String contentType) {
     if (contentType == null) {
-      return false;
+      return null;
     }
-    // Strip parameters like "; charset=..." and normalize.
-    String type = contentType.toLowerCase();
-    int semi = type.indexOf(';');
-    if (semi >= 0) {
-      type = type.substring(0, semi);
-    }
-    type = type.trim();
-    switch (type) {
+    String mediaType = contentType.split(";", 2)[0].trim().toLowerCase();
+    switch (mediaType) {
       case "application/pdf":
       case "image/png":
       case "image/jpeg":
       case "image/gif":
       case "image/webp":
-        return true;
+        return mediaType;
       default:
-        return false;
+        return null;
     }
   }
 }
