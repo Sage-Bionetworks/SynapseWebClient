@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.net.URL;
 import java.util.Arrays;
 import java.util.List;
+import org.sagebionetworks.web.shared.PreviewHosts;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
@@ -126,6 +127,21 @@ public class CORSFilter extends OncePerRequestFilter {
   }
 
   /**
+   * Whether the origin is the sign-in app of the preview this request was sent to. A preview's sign-in app keeps the
+   * session in this web client's host-only cookie, so it calls the session cookie servlet with credentials.
+   */
+  public static boolean isPreviewAccountsOrigin(
+    String origin,
+    String requestHost
+  ) {
+    String previewId = PreviewHosts.getPreviewId(requestHost);
+    return (
+      previewId != null &&
+      PreviewHosts.getAccountsOrigin(previewId).equals(origin)
+    );
+  }
+
+  /**
    * Whether this request is for build output rather than an application endpoint. Covers both
    * `/generated/vite/...` and the redirector's `/Portal/cdn/generated/vite/...`, since a lazily loaded
    * chunk is requested at both.
@@ -143,7 +159,10 @@ public class CORSFilter extends OncePerRequestFilter {
   ) throws ServletException, IOException {
     String allowOrigin = DEFAULT_ALLOW_ORIGIN;
     String origin = request.getHeader(ORIGIN_HEADER);
-    if (isAllowedSynapseSubdomain(origin)) {
+    if (
+      isAllowedSynapseSubdomain(origin) ||
+      isPreviewAccountsOrigin(origin, request.getServerName())
+    ) {
       allowOrigin = origin;
       response.addHeader(ACCESS_CONTROL_ALLOW_CREDENTIALS_HEADER, "true");
     }

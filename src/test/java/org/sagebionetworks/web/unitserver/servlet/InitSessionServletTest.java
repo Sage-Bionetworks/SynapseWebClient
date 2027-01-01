@@ -126,6 +126,24 @@ public class InitSessionServletTest {
   }
 
   @Test
+  public void testSetSessionCookieWithPreviewHost() throws Exception {
+    setupSessionInRequest(TEST_SESSION_TOKEN);
+    when(mockRequest.getServerName())
+      .thenReturn("abc.previews.dev.synapse.org");
+
+    // call under test
+    servlet.doPost(mockRequest, mockResponse);
+
+    verify(mockResponse).addCookie(cookieCaptor.capture());
+    Cookie cookie = cookieCaptor.getValue();
+    assertEquals(CookieKeys.USER_LOGIN_TOKEN, cookie.getName());
+    assertEquals(TEST_SESSION_TOKEN, cookie.getValue());
+    assertNull(cookie.getDomain());
+    assertTrue(cookie.isHttpOnly());
+    assertTrue(cookie.getSecure());
+  }
+
+  @Test
   public void testClearSessionCookie() throws Exception {
     setupSessionInRequest(WebConstants.EXPIRE_SESSION_TOKEN);
     // also verify secure is not set if http

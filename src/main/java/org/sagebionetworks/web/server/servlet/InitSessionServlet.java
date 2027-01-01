@@ -18,6 +18,7 @@ import org.apache.commons.logging.LogFactory;
 import org.sagebionetworks.schema.adapter.JSONObjectAdapter;
 import org.sagebionetworks.schema.adapter.org.json.JSONObjectAdapterImpl;
 import org.sagebionetworks.web.shared.AccessTokenWrapper;
+import org.sagebionetworks.web.shared.PreviewHosts;
 import org.sagebionetworks.web.shared.WebConstants;
 
 /**
@@ -73,7 +74,11 @@ public class InitSessionServlet extends HttpServlet {
 
     String domain = requestServerName;
     String lowerCaseDomain = domain.toLowerCase();
-    if (lowerCaseDomain.contains("." + SYNAPSE_ORG)) {
+    // A preview's session must never reach other synapse.org sites, so its cookie stays host-only
+    if (
+      lowerCaseDomain.contains("." + SYNAPSE_ORG) &&
+      !PreviewHosts.isPreviewHost(domain)
+    ) {
       cookie.setDomain(SYNAPSE_ORG);
     }
     return cookie;
