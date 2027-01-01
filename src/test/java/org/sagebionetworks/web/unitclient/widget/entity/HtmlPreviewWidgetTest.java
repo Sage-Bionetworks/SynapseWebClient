@@ -104,6 +104,7 @@ public class HtmlPreviewWidgetTest {
     "<html><body><p>hello</p></body></html>";
 
   public static final String ENTITY_ID = "syn20923";
+  public static final Long VERSION_NUMBER = 3L;
   public static final String FILE_HANDLE_ID = "9992782";
   public static final String CREATED_BY = "8992983";
   public static final String PRESIGNED_URL = "https://s3.path/test.html";
@@ -143,7 +144,7 @@ public class HtmlPreviewWidgetTest {
 
   @Test
   public void testFileHandleAssociation() {
-    previewWidget.configure(ENTITY_ID, mockFileHandle);
+    previewWidget.configure(ENTITY_ID, VERSION_NUMBER, mockFileHandle);
 
     verify(mockPresignedURLAsyncHandler)
       .getFileResult(fhaCaptor.capture(), any(AsyncCallback.class));
@@ -157,8 +158,15 @@ public class HtmlPreviewWidgetTest {
   }
 
   @Test
+  public void testRenderPassesEntityAndVersionToView() {
+    previewWidget.configure(ENTITY_ID, VERSION_NUMBER, mockFileHandle);
+
+    verify(mockView).configure(CREATED_BY, HTML, ENTITY_ID, 3.0);
+  }
+
+  @Test
   public void testRequestBuilderConfigure() {
-    previewWidget.configure(ENTITY_ID, mockFileHandle);
+    previewWidget.configure(ENTITY_ID, VERSION_NUMBER, mockFileHandle);
 
     verify(mockRequestBuilder).configure(GET, PRESIGNED_URL);
     verify(mockRequestBuilder)
@@ -173,7 +181,7 @@ public class HtmlPreviewWidgetTest {
       .when(mockPresignedURLAsyncHandler)
       .getFileResult(any(), any());
 
-    previewWidget.configure(ENTITY_ID, mockFileHandle);
+    previewWidget.configure(ENTITY_ID, VERSION_NUMBER, mockFileHandle);
 
     verify(mockPresignedURLAsyncHandler)
       .getFileResult(
@@ -189,7 +197,7 @@ public class HtmlPreviewWidgetTest {
     when(mockResponse.getStatusCode()).thenReturn(Response.SC_GATEWAY_TIMEOUT);
     when(mockResponse.getStatusText()).thenReturn(error);
 
-    previewWidget.configure(ENTITY_ID, mockFileHandle);
+    previewWidget.configure(ENTITY_ID, VERSION_NUMBER, mockFileHandle);
 
     verify(mockView).setLoadingVisible(true);
     verify(mockView).setLoadingVisible(false);
@@ -205,7 +213,7 @@ public class HtmlPreviewWidgetTest {
         new Double(HtmlPreviewWidget.MAX_HTML_FILE_SIZE + 10).longValue()
       );
 
-    previewWidget.configure(ENTITY_ID, mockFileHandle);
+    previewWidget.configure(ENTITY_ID, VERSION_NUMBER, mockFileHandle);
 
     // verify an error was shown, relating to the file size
     verify(mockSynapseAlert).showError(stringCaptor.capture());

@@ -41,8 +41,18 @@ public class HtmlPreviewViewImpl implements HtmlPreviewView {
   }
 
   @Override
-  public void configure(String createdBy, String rawHtml) {
-    HtmlPreviewProps props = HtmlPreviewProps.create(createdBy, rawHtml);
+  public void configure(
+    String createdBy,
+    String rawHtml,
+    String entityId,
+    Double versionNumber
+  ) {
+    HtmlPreviewProps props = HtmlPreviewProps.create(
+      createdBy,
+      rawHtml,
+      entityId,
+      versionNumber
+    );
 
     ReactElement element = React.createElementWithSynapseContext(
       SRC.SynapseComponents.HtmlPreview,

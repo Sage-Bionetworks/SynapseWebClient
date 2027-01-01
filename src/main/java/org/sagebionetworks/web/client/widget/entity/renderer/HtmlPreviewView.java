@@ -7,5 +7,10 @@ public interface HtmlPreviewView extends IsWidget {
 
   void setLoadingVisible(boolean visible);
 
-  void configure(String createdBy, String rawHtml);
+  void configure(
+    String createdBy,
+    String rawHtml,
+    String entityId,
+    Double versionNumber
+  );
 }

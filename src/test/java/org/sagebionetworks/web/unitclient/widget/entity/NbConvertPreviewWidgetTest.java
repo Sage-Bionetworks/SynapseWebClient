@@ -104,6 +104,7 @@ public class NbConvertPreviewWidgetTest {
   public static final String WRAPPED_HTML = HTML_PREFIX + HTML + HTML_SUFFIX;
 
   public static final String ENTITY_ID = "syn20923";
+  public static final Long VERSION_NUMBER = 3L;
   public static final String FILE_HANDLE_ID = "9992782";
   public static final String CREATED_BY = "8992983";
   public static final String PRESIGNED_URL = "https://s3.path/test.ipynb";
@@ -163,7 +164,7 @@ public class NbConvertPreviewWidgetTest {
   @Test
   public void testFileHandleAssociation() {
     previewWidget = setupPreviewWidget(REPO_URL_DEV);
-    previewWidget.configure(ENTITY_ID, mockFileHandle);
+    previewWidget.configure(ENTITY_ID, VERSION_NUMBER, mockFileHandle);
 
     verify(mockPresignedURLAsyncHandler)
       .getFileResult(fhaCaptor.capture(), any(AsyncCallback.class));
@@ -179,7 +180,7 @@ public class NbConvertPreviewWidgetTest {
   @Test
   public void testRequestBuilderConfigureDev() {
     previewWidget = setupPreviewWidget(REPO_URL_DEV);
-    previewWidget.configure(ENTITY_ID, mockFileHandle);
+    previewWidget.configure(ENTITY_ID, VERSION_NUMBER, mockFileHandle);
     String actualNbConvertEndpoint = String.format(NBCONVERT_ENDPOINT, "dev");
     verify(mockRequestBuilder)
       .configure(GET, actualNbConvertEndpoint + ENCODED_PRESIGNED_URL);
@@ -192,7 +193,7 @@ public class NbConvertPreviewWidgetTest {
   public void testRequestBuilderConfigureProd() {
     previewWidget = setupPreviewWidget(REPO_URL_PROD);
     String actualNbConvertEndpoint = String.format(NBCONVERT_ENDPOINT, "prod");
-    previewWidget.configure(ENTITY_ID, mockFileHandle);
+    previewWidget.configure(ENTITY_ID, VERSION_NUMBER, mockFileHandle);
 
     verify(mockRequestBuilder)
       .configure(GET, actualNbConvertEndpoint + ENCODED_PRESIGNED_URL);
@@ -205,7 +206,7 @@ public class NbConvertPreviewWidgetTest {
   public void testRequestBuilderConfigureLocal() {
     previewWidget = setupPreviewWidget(REPO_URL_LOCAL);
     String actualNbConvertEndpoint = String.format(NBCONVERT_ENDPOINT, "dev");
-    previewWidget.configure(ENTITY_ID, mockFileHandle);
+    previewWidget.configure(ENTITY_ID, VERSION_NUMBER, mockFileHandle);
 
     verify(mockRequestBuilder)
       .configure(GET, actualNbConvertEndpoint + ENCODED_PRESIGNED_URL);
@@ -226,7 +227,7 @@ public class NbConvertPreviewWidgetTest {
         any(AsyncCallback.class)
       );
 
-    previewWidget.configure(ENTITY_ID, mockFileHandle);
+    previewWidget.configure(ENTITY_ID, VERSION_NUMBER, mockFileHandle);
 
     verify(mockPresignedURLAsyncHandler)
       .getFileResult(
@@ -243,7 +244,7 @@ public class NbConvertPreviewWidgetTest {
     when(mockResponse.getStatusCode()).thenReturn(Response.SC_GATEWAY_TIMEOUT);
     when(mockResponse.getStatusText()).thenReturn(error);
 
-    previewWidget.configure(ENTITY_ID, mockFileHandle);
+    previewWidget.configure(ENTITY_ID, VERSION_NUMBER, mockFileHandle);
 
     verify(mockView).setLoadingVisible(true);
     verify(mockView).setLoadingVisible(false);
@@ -255,10 +256,10 @@ public class NbConvertPreviewWidgetTest {
   @Test
   public void testRenderHtmlTrusted() {
     previewWidget = setupPreviewWidget(REPO_URL_DEV);
-    previewWidget.configure(ENTITY_ID, mockFileHandle);
+    previewWidget.configure(ENTITY_ID, VERSION_NUMBER, mockFileHandle);
 
     // user is allowed to render html, so raw html is rendered
-    verify(mockView).configure(CREATED_BY, WRAPPED_HTML);
+    verify(mockView).configure(CREATED_BY, WRAPPED_HTML, ENTITY_ID, 3.0);
     verify(mockView).setLoadingVisible(true);
     verify(mockView).setLoadingVisible(false);
   }

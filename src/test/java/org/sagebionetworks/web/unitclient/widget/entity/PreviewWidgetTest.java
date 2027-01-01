@@ -580,12 +580,14 @@ public class PreviewWidgetTest {
     verify(mockView).showLoading();
   }
 
+  @Test
   public void testGetHtml() {
     mainFileHandle.setContentType("text/html");
     mainFileHandle.setFileName("test.html");
     previewWidget.configure(testBundle);
 
-    verify(mockHtmlPreviewWidget).configure(TEST_ENTITY_ID, mainFileHandle);
+    verify(mockHtmlPreviewWidget)
+      .configure(TEST_ENTITY_ID, TEST_ENTITY_VERSION_NUMBER, mainFileHandle);
     verify(mockView).setPreviewWidget(mockHtmlPreviewWidget);
   }
 
@@ -596,7 +598,7 @@ public class PreviewWidgetTest {
     previewWidget.configure(testBundle);
 
     verify(mockNbConvertPreviewWidget)
-      .configure(TEST_ENTITY_ID, mainFileHandle);
+      .configure(TEST_ENTITY_ID, TEST_ENTITY_VERSION_NUMBER, mainFileHandle);
     verify(mockView).setPreviewWidget(mockNbConvertPreviewWidget);
   }
 

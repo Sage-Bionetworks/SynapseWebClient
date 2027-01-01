@@ -95,6 +95,7 @@ The `[^"]*` patterns stop at the first quote, so a value that contains an escape
 | `swc.upload_error`                                                                | Failed uploads (`Uploader`)                                   |
 | `swc.module_load.error`, `swc.module_load.inspection`, `swc.module_load.recovery` | Lazy-chunk load failures (`moduleLoadDiagnostics.js`)         |
 | `src.error_boundary`                                                              | SRC React error boundaries                                    |
+| `src.html_preview.render`                                                         | SRC HTML file previews: trusted or sanitized (`HtmlPreview`)  |
 | `csp.violation`                                                                   | `CSPReportServlet`                                            |
 
 `/Portal/log` rejects any other `eventName` with a 400 (`LogServlet.ALLOWED_EVENT_NAMES`). The server sets `observedTimestamp`, `user_agent.original`, `client.address` and `client.timestamp`; `client.timestamp` is the time the browser reported, kept for reference only. `client.address` comes from `request.getRemoteAddr()`: on Beanstalk, Tomcat's `RemoteIpValve` sets that to the caller's IP from `X-Forwarded-For` (skipping the load balancer and Apache) and then removes the header, so the servlets can't read the header directly.
