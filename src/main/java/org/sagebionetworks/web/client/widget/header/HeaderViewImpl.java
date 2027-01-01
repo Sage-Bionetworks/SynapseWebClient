@@ -85,16 +85,9 @@ public class HeaderViewImpl extends Composite implements HeaderView {
   }
 
   public void rerenderNavBar() {
-    SynapseNavDrawerProps props = SynapseNavDrawerProps.create(
-      () -> {
-        ginInjector.getAuthenticationController().logoutUser();
-      },
-      href -> {
-        GlobalApplicationState globalAppState =
-          ginInjector.getGlobalApplicationState();
-        globalAppState.handleRelativePathClick(href);
-      }
-    );
+    SynapseNavDrawerProps props = SynapseNavDrawerProps.create(() -> {
+      ginInjector.getAuthenticationController().logoutUser();
+    });
     ReactElement component = React.createElementWithSynapseContext(
       SRC.SynapseComponents.SynapseNavDrawer,
       props
