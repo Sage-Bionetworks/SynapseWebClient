@@ -98,3 +98,18 @@ The `[^"]*` patterns stop at the first quote, so a value that contains an escape
 | `csp.violation`                                                                   | `CSPReportServlet`                                            |
 
 `/Portal/log` rejects any other `eventName` with a 400 (`LogServlet.ALLOWED_EVENT_NAMES`). The server sets `observedTimestamp`, `user_agent.original`, `client.address` and `client.timestamp`; `client.timestamp` is the time the browser reported, kept for reference only. `client.address` comes from `request.getRemoteAddr()`: on Beanstalk, Tomcat's `RemoteIpValve` sets that to the caller's IP from `X-Forwarded-For` (skipping the load balancer and Apache) and then removes the header, so the servlets can't read the header directly.
+
+## Scrubbing
+
+`LogServlet` scrubs every string in a record's `body` and `attributes`, including strings nested in objects and arrays, before logging it. The scrubbing is done by [ClientLogScrubber](../src/main/java/org/sagebionetworks/web/server/servlet/ClientLogScrubber.java), a port of synapse-react-client's `clientLog.ts` rules. The fields the server sets aren't scrubbed. `CSPReportServlet` builds its lines the same way, so CSP reports are scrubbed too.
+
+| Rule                                       | Example input                                        | Logged as                                                  |
+| ------------------------------------------ | ---------------------------------------------------- | ---------------------------------------------------------- |
+| Query string and fragment on absolute URLs | `https://s3.amazonaws.com/b/f.txt?X-Amz-Signature=…` | `https://s3.amazonaws.com/b/f.txt`                         |
+| Route token in absolute URLs               | `https://www.synapse.org/PasswordResetSignedToken:…` | `https://www.synapse.org/PasswordResetSignedToken:{token}` |
+| Email addresses, including `%40` for `@`   | `jane@example.org`                                   | `{email}`                                                  |
+| JWTs, with or without a `Bearer ` prefix   | `Bearer eyJhbGc….eyJzdWIi….sig`                      | `{token}`                                                  |
+
+Clients scrub before sending too (SRC's `clientLog.ts` and SWC's `scrub()` in [js/log.js](../js/log.js)), which keeps sensitive values from leaving the browser. The server scrub is what guarantees it, whichever client or version sent the record.
+
+`/Portal/log` rejects requests longer than 64 KB (`LogServlet.MAX_REQUEST_LENGTH`) with a 413, before parsing or scrubbing them. Records from SWC and SRC are well under that, since both truncate messages and stack traces before sending.
