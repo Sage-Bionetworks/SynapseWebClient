@@ -73,6 +73,7 @@ public class PDFPreviewWidget implements IsWidget {
           : DEFAULT_HEIGHT_PX;
         jsniUtils.fetchAsBlobUrl(
           url,
+          "application/pdf",
           new AsyncCallback<String>() {
             @Override
             public void onSuccess(String blobUrl) {

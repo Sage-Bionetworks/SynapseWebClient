@@ -2,6 +2,7 @@ package org.sagebionetworks.web.unitserver.servlet;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -9,6 +10,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -20,17 +22,22 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLConnection;
 import java.net.URLStreamHandler;
-import org.junit.After;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.sagebionetworks.client.SynapseClient;
@@ -48,6 +55,9 @@ import org.sagebionetworks.web.shared.WebConstants;
 import org.sagebionetworks.web.unitserver.SynapseClientBaseTest;
 
 public class FileHandleAssociationServletTest {
+
+  private static final String FILE_URL =
+    "https://s3.amazonaws.com/bucket/file?X-Amz-Signature=secret";
 
   @Mock
   HttpServletRequest mockRequest;
@@ -74,8 +84,6 @@ public class FileHandleAssociationServletTest {
   String fileHandleId = "333";
   String sessionToken = "fake";
   URL resolvedUrl, rawFileUrl;
-  File tempStreamedFile;
-  byte[] tempStreamedBytes;
 
   @Before
   public void setup()
@@ -117,33 +125,89 @@ public class FileHandleAssociationServletTest {
     SynapseClientBaseTest.setupTestEndpoints();
   }
 
-  @After
-  public void teardown() {
-    if (tempStreamedFile != null && tempStreamedFile.exists()) {
-      tempStreamedFile.delete();
+  /** An HTTP response without a network connection */
+  private static class StubConnection extends HttpURLConnection {
+
+    private final int status;
+    private final String contentType;
+    private final byte[] contents;
+
+    StubConnection(URL url, int status, String contentType, byte[] contents) {
+      super(url);
+      this.status = status;
+      this.contentType = contentType;
+      this.contents = contents;
+    }
+
+    @Override
+    public void connect() {
+      // No network connection to open
+    }
+
+    @Override
+    public void disconnect() {
+      // No network connection to close
+    }
+
+    @Override
+    public boolean usingProxy() {
+      return false;
+    }
+
+    @Override
+    public int getResponseCode() {
+      return status;
+    }
+
+    @Override
+    public String getContentType() {
+      return contentType;
+    }
+
+    @Override
+    public InputStream getInputStream() {
+      return new ByteArrayInputStream(contents);
     }
   }
 
   /**
-   * Configure {@link #mockSynapse#getFileURL} to return a file:// URL pointing at a temp file with
-   * the given contents and suffix, so that the servlet can actually stream real bytes without any
-   * network dependency. The suffix drives the Content-Type reported by the JDK's file URL
-   * handler (e.g. ".pdf" → "application/pdf", ".txt" → "text/plain"), mirroring what S3 would
-   * echo back from a presigned URL. Also captures bytes written to
-   * {@link #responseOutputStream}.
+   * Configure {@link #mockSynapse#getFileURL} to return the URL, and record the connections the
+   * servlet opens to it.
+   */
+  private List<StubConnection> stubFileUrl(
+    String url,
+    int status,
+    String contentType,
+    byte[] contents
+  ) throws Exception {
+    List<StubConnection> connections = new ArrayList<>();
+    URLStreamHandler handler = new URLStreamHandler() {
+      @Override
+      protected URLConnection openConnection(URL opened) {
+        StubConnection connection = new StubConnection(
+          opened,
+          status,
+          contentType,
+          contents
+        );
+        connections.add(connection);
+        return connection;
+      }
+    };
+    when(mockSynapse.getFileURL(any(FileHandleAssociation.class)))
+      .thenReturn(new URL(null, url, handler));
+    return connections;
+  }
+
+  /**
+   * Configure {@link #mockSynapse#getFileURL} to return the URL of a file with the given contents
+   * and Content-Type. Also captures bytes written to {@link #responseOutputStream}.
    */
   private ByteArrayOutputStream stubStreamingUrlAndCaptureResponse(
     byte[] contents,
-    String suffix
-  ) throws IOException, SynapseException {
-    tempStreamedFile = File.createTempFile("fha-servlet-test-", suffix);
-    try (FileOutputStream fos = new FileOutputStream(tempStreamedFile)) {
-      fos.write(contents);
-    }
-    tempStreamedBytes = contents;
-    URL fileUrl = tempStreamedFile.toURI().toURL();
-    when(mockSynapse.getFileURL(any(FileHandleAssociation.class)))
-      .thenReturn(fileUrl);
+    String contentType
+  ) throws Exception {
+    stubFileUrl(FILE_URL, HttpServletResponse.SC_OK, contentType, contents);
 
     ByteArrayOutputStream captured = new ByteArrayOutputStream();
     doAnswer(invocation -> {
@@ -165,34 +229,11 @@ public class FileHandleAssociationServletTest {
     return captured;
   }
 
-  /**
-   * Configure {@link #mockSynapse#getFileURL} to return a URL whose response states the given
-   * Content-Type.
-   */
-  private void stubUpstreamContentType(String contentType) throws Exception {
-    URLStreamHandler handler = new URLStreamHandler() {
-      @Override
-      protected URLConnection openConnection(URL url) {
-        return new URLConnection(url) {
-          @Override
-          public void connect() {
-            // No network connection to open
-          }
-
-          @Override
-          public String getContentType() {
-            return contentType;
-          }
-
-          @Override
-          public InputStream getInputStream() {
-            return new ByteArrayInputStream("contents".getBytes());
-          }
-        };
-      }
-    };
-    when(mockSynapse.getFileURL(any(FileHandleAssociation.class)))
-      .thenReturn(new URL(null, "https://s3.amazonaws.com/file", handler));
+  private void stubObjectType(FileHandleAssociateType type) {
+    when(
+      mockRequest.getParameter(WebConstants.ASSOCIATED_OBJECT_TYPE_PARAM_KEY)
+    )
+      .thenReturn(type.toString());
   }
 
   private static final FileHandleAssociateType[] STREAMED_TYPES = {
@@ -205,11 +246,13 @@ public class FileHandleAssociationServletTest {
     FileHandleAssociateType type,
     String upstreamContentType
   ) throws Exception {
-    when(
-      mockRequest.getParameter(WebConstants.ASSOCIATED_OBJECT_TYPE_PARAM_KEY)
-    )
-      .thenReturn(type.toString());
-    stubUpstreamContentType(upstreamContentType);
+    stubObjectType(type);
+    stubFileUrl(
+      FILE_URL,
+      HttpServletResponse.SC_OK,
+      upstreamContentType,
+      "contents".getBytes()
+    );
     HttpServletResponse response = mock(HttpServletResponse.class);
     when(response.getOutputStream()).thenReturn(responseOutputStream);
     servlet.doGet(mockRequest, response);
@@ -240,6 +283,7 @@ public class FileHandleAssociationServletTest {
       }) {
         HttpServletResponse response = getStreamedResponse(type, contentType);
 
+        verify(response).setContentType("application/octet-stream");
         verify(response).setHeader("Content-Disposition", "attachment");
         verify(response).setHeader("X-Content-Type-Options", "nosniff");
       }
@@ -248,13 +292,15 @@ public class FileHandleAssociationServletTest {
 
   @Test
   public void testDoGetStreamedFileUnavailable() throws Exception {
-    for (FileHandleAssociateType type : STREAMED_TYPES) {
-      when(
-        mockRequest.getParameter(WebConstants.ASSOCIATED_OBJECT_TYPE_PARAM_KEY)
-      )
-        .thenReturn(type.toString());
-      when(mockSynapse.getFileURL(any(FileHandleAssociation.class)))
-        .thenReturn(new URL("file:///does-not-exist/file.png"));
+    // A redirect is not followed
+    for (int status : new int[] { 302, 403, 404, 500 }) {
+      stubObjectType(FileHandleAssociateType.UserProfileAttachment);
+      List<StubConnection> connections = stubFileUrl(
+        FILE_URL,
+        status,
+        "image/png",
+        "contents".getBytes()
+      );
       HttpServletResponse response = mock(HttpServletResponse.class);
 
       servlet.doGet(mockRequest, response);
@@ -262,17 +308,73 @@ public class FileHandleAssociationServletTest {
       verify(response).setStatus(HttpServletResponse.SC_BAD_GATEWAY);
       verify(response).setHeader("Cache-Control", "no-store");
       verify(response, never()).getOutputStream();
+      assertEquals(1, connections.size());
+      assertFalse(connections.get(0).getInstanceFollowRedirects());
     }
+  }
+
+  @Test
+  public void testDoGetStreamedFileFailsBeforeResponseCommitted()
+    throws Exception {
+    List<LogRecord> records = new ArrayList<>();
+    Handler logHandler = new Handler() {
+      @Override
+      public void publish(LogRecord logRecord) {
+        records.add(logRecord);
+      }
+
+      @Override
+      public void flush() {
+        // Nothing is buffered
+      }
+
+      @Override
+      public void close() {
+        // Nothing to close
+      }
+    };
+    Logger logger = Logger.getLogger(
+      FileHandleAssociationServlet.class.getName()
+    );
+    logger.addHandler(logHandler);
+    try {
+      stubObjectType(FileHandleAssociateType.UserProfileAttachment);
+      stubStreamingUrlAndCaptureResponse("contents".getBytes(), "image/png");
+      when(mockResponse.getOutputStream())
+        .thenThrow(new IOException("failed: " + FILE_URL));
+
+      servlet.doGet(mockRequest, mockResponse);
+    } finally {
+      logger.removeHandler(logHandler);
+    }
+
+    // The error must not keep the file's long-lived cache header
+    InOrder inOrder = inOrder(mockResponse);
+    inOrder
+      .verify(mockResponse)
+      .setHeader(
+        "Cache-Control",
+        "max-age=" + GWTAllCacheFilter.CACHE_TIME_SECONDS
+      );
+    inOrder.verify(mockResponse).resetBuffer();
+    inOrder.verify(mockResponse).setHeader("Cache-Control", "no-store");
+    inOrder.verify(mockResponse).setStatus(HttpServletResponse.SC_BAD_GATEWAY);
+    // A presigned URL gives access to the file, so it must not be logged
+    assertEquals(1, records.size());
+    LogRecord logged = records.get(0);
+    assertNull(logged.getThrown());
+    assertFalse(
+      (logged.getMessage() + Arrays.toString(logged.getParameters())).contains(
+          "secret"
+        )
+    );
   }
 
   @Test
   public void testDoGetStreamedFileFailsAfterResponseCommitted()
     throws Exception {
-    when(
-      mockRequest.getParameter(WebConstants.ASSOCIATED_OBJECT_TYPE_PARAM_KEY)
-    )
-      .thenReturn(FileHandleAssociateType.UserProfileAttachment.toString());
-    stubUpstreamContentType("image/png");
+    stubObjectType(FileHandleAssociateType.UserProfileAttachment);
+    stubStreamingUrlAndCaptureResponse("contents".getBytes(), "image/png");
     when(mockResponse.getOutputStream()).thenThrow(new IOException("closed"));
     when(mockResponse.isCommitted()).thenReturn(true);
 
@@ -280,6 +382,64 @@ public class FileHandleAssociationServletTest {
 
     verify(mockResponse, never()).setStatus(anyInt());
     verify(mockResponse, never()).resetBuffer();
+  }
+
+  @Test
+  public void testDoGetRedirectsToOtherHosts() throws Exception {
+    String url = "https://files.example.org/file.png";
+    for (FileHandleAssociateType type : STREAMED_TYPES) {
+      stubObjectType(type);
+      List<StubConnection> connections = stubFileUrl(
+        url,
+        HttpServletResponse.SC_OK,
+        "image/png",
+        "contents".getBytes()
+      );
+      HttpServletResponse response = mock(HttpServletResponse.class);
+
+      servlet.doGet(mockRequest, response);
+
+      verify(response).sendRedirect(url);
+      assertTrue(connections.isEmpty());
+    }
+  }
+
+  @Test
+  public void testIsFileStoreUrl() throws Exception {
+    for (String url : new String[] {
+      "https://data.prod.sagebase.org/1/file.png?Signature=abc",
+      "https://data.dev.sagebase.org/1/file.png",
+      "https://s3.amazonaws.com/proddata.sagebase.org/file",
+      "https://proddata.sagebase.org.s3.amazonaws.com/file",
+      "https://bucket.s3.us-west-2.amazonaws.com/file",
+      "https://bucket.s3-us-west-2.amazonaws.com/file",
+      "https://bucket.s3.dualstack.us-east-1.amazonaws.com/file",
+      "https://bucket.s3-accelerate.amazonaws.com/file",
+      "https://S3.AMAZONAWS.COM/bucket/file",
+      "https://storage.googleapis.com/bucket/file",
+    }) {
+      assertTrue(
+        url,
+        FileHandleAssociationServlet.isFileStoreUrl(new URL(url))
+      );
+    }
+    for (String url : new String[] {
+      "http://s3.amazonaws.com/bucket/file",
+      "file:///s3.amazonaws.com/file",
+      "https://s3.amazonaws.com.example.org/file",
+      "https://s3.amazonaws.com@example.org/file",
+      "https://storage.googleapis.com.example.org/file",
+      "https://xdata.prod.sagebase.org/file",
+      "https://notS3.amazonaws.com/file",
+      "https://s3.example.amazonaws.com/file",
+      "https://name.us-east-1.elb.amazonaws.com/file",
+      "https://localhost/file",
+    }) {
+      assertFalse(
+        url,
+        FileHandleAssociationServlet.isFileStoreUrl(new URL(url))
+      );
+    }
   }
 
   @Test
@@ -351,14 +511,21 @@ public class FileHandleAssociationServletTest {
   @Test
   public void testDoGetUserProfileAttachmentStreamsAndCaches()
     throws Exception {
-    when(
-      mockRequest.getParameter(WebConstants.ASSOCIATED_OBJECT_TYPE_PARAM_KEY)
-    )
-      .thenReturn(FileHandleAssociateType.UserProfileAttachment.toString());
-    byte[] payload = "profile-image-bytes".getBytes();
+    verifyStreamsAndCaches(FileHandleAssociateType.UserProfileAttachment);
+  }
+
+  @Test
+  public void testDoGetTeamAttachmentStreamsAndCaches() throws Exception {
+    verifyStreamsAndCaches(FileHandleAssociateType.TeamAttachment);
+  }
+
+  private void verifyStreamsAndCaches(FileHandleAssociateType type)
+    throws Exception {
+    stubObjectType(type);
+    byte[] payload = "image-bytes".getBytes();
     ByteArrayOutputStream captured = stubStreamingUrlAndCaptureResponse(
       payload,
-      ".bin"
+      "image/png"
     );
 
     servlet.doGet(mockRequest, mockResponse);
@@ -386,7 +553,7 @@ public class FileHandleAssociationServletTest {
     byte[] payload = "%PDF-1.4 fake eDUC contents".getBytes();
     ByteArrayOutputStream captured = stubStreamingUrlAndCaptureResponse(
       payload,
-      ".pdf"
+      "application/pdf"
     );
 
     servlet.doGet(mockRequest, mockResponse);
@@ -416,21 +583,13 @@ public class FileHandleAssociationServletTest {
     byte[] payload = "traditional duc contents".getBytes();
     ByteArrayOutputStream captured = stubStreamingUrlAndCaptureResponse(
       payload,
-      ".txt"
+      "text/plain"
     );
 
     servlet.doGet(mockRequest, mockResponse);
 
     verify(mockResponse, never()).sendRedirect(anyString());
-    ArgumentCaptor<String> contentTypeCaptor = ArgumentCaptor.forClass(
-      String.class
-    );
-    verify(mockResponse).setContentType(contentTypeCaptor.capture());
-    assertTrue(
-      "expected non-PDF content type to be forwarded, got: " +
-      contentTypeCaptor.getValue(),
-      contentTypeCaptor.getValue().startsWith("text/plain")
-    );
+    verify(mockResponse).setContentType("application/octet-stream");
     // Not on the inline whitelist → force download.
     verify(mockResponse).setHeader("Content-Disposition", "attachment");
     verify(mockResponse).setHeader("X-Content-Type-Options", "nosniff");

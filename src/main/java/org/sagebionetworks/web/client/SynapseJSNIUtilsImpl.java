@@ -111,18 +111,23 @@ public class SynapseJSNIUtilsImpl implements SynapseJSNIUtils {
   }
 
   @Override
-  public void fetchAsBlobUrl(String url, AsyncCallback<String> callback) {
-    _fetchAsBlobUrl(url, callback);
+  public void fetchAsBlobUrl(
+    String url,
+    String contentType,
+    AsyncCallback<String> callback
+  ) {
+    _fetchAsBlobUrl(url, contentType, callback);
   }
 
   private static native void _fetchAsBlobUrl(
     String url,
+    String contentType,
     AsyncCallback<String> callback
   ) /*-{
 		fetch(url, {credentials: 'same-origin'})
 			.then(function(r) { return r.blob(); })
 			.then(function(blob) {
-				var objectUrl = URL.createObjectURL(blob);
+				var objectUrl = URL.createObjectURL(new Blob([blob], {type: contentType}));
 				callback.@com.google.gwt.user.client.rpc.AsyncCallback::onSuccess(*)(objectUrl);
 			})
 			['catch'](function(e) {
