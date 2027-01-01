@@ -434,6 +434,7 @@ public class FileHandleAssociationServletTest {
       "https://s3.example.amazonaws.com/file",
       "https://name.us-east-1.elb.amazonaws.com/file",
       "https://localhost/file",
+      "https://s3" + ".dualstack".repeat(10_000) + ".example.org/file",
     }) {
       assertFalse(
         url,

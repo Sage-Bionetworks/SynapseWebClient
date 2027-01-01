@@ -43,7 +43,7 @@ public class FileHandleAssociationServlet extends HttpServlet {
   );
   // S3 endpoints: path-style, virtual-hosted, regional, dualstack, accelerate and access points
   private static final Pattern S3_HOST = Pattern.compile(
-    "(.+\\.)?s3([.-]([a-z]{2}(-gov)?-[a-z]+-\\d|accelerate|accesspoint|dualstack))*\\.amazonaws\\.com"
+    "(.+\\.)?s3([.-]([a-z]{2}(-gov)?-[a-z]+-\\d|accelerate|accesspoint|dualstack))*+\\.amazonaws\\.com"
   );
   protected static final ThreadLocal<HttpServletRequest> perThreadRequest =
     new ThreadLocal<HttpServletRequest>();
@@ -143,8 +143,7 @@ public class FileHandleAssociationServlet extends HttpServlet {
    */
   private static String getStreamedCacheControl(FileHandleAssociateType type) {
     switch (type) {
-      case UserProfileAttachment:
-      case TeamAttachment:
+      case UserProfileAttachment, TeamAttachment:
         // cache for a long time
         return "max-age=" + GWTAllCacheFilter.CACHE_TIME_SECONDS;
       case DataAccessRequestAttachment:
