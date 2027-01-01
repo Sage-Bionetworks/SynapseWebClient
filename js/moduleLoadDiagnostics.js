@@ -121,7 +121,7 @@ const MODULE_ERROR_PATTERNS = MESSAGE_SHAPE_PATTERNS.flatMap(
   ([, patterns]) => patterns,
 )
 
-function isModuleError(message) {
+export function isModuleError(message) {
   if (!message) return false
   return MODULE_ERROR_PATTERNS.some(re => re.test(message))
 }
