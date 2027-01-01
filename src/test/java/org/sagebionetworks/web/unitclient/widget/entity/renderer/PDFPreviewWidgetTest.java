@@ -98,7 +98,11 @@ public class PDFPreviewWidgetTest {
       );
     // the file handle url is fetched, and the view is not configured until the fetch resolves
     verify(mockJSNIUtils)
-      .fetchAsBlobUrl(eq(URL), blobUrlCallbackCaptor.capture());
+      .fetchAsBlobUrl(
+        eq(URL),
+        eq("application/pdf"),
+        blobUrlCallbackCaptor.capture()
+      );
     verify(mockView, never()).configure(anyString(), anyInt());
 
     // once the blob url is available, the view is configured with it
@@ -116,7 +120,11 @@ public class PDFPreviewWidgetTest {
     widget.configure("syn1996", mockFileHandle);
 
     verify(mockJSNIUtils)
-      .fetchAsBlobUrl(anyString(), blobUrlCallbackCaptor.capture());
+      .fetchAsBlobUrl(
+        anyString(),
+        anyString(),
+        blobUrlCallbackCaptor.capture()
+      );
     blobUrlCallbackCaptor.getValue().onSuccess(BLOB_URL);
 
     verify(mockView).configure(BLOB_URL, PDFPreviewWidget.DEFAULT_HEIGHT_PX);
@@ -131,7 +139,11 @@ public class PDFPreviewWidgetTest {
     widget.configure("syn1996", mockFileHandle);
 
     verify(mockJSNIUtils)
-      .fetchAsBlobUrl(anyString(), blobUrlCallbackCaptor.capture());
+      .fetchAsBlobUrl(
+        anyString(),
+        anyString(),
+        blobUrlCallbackCaptor.capture()
+      );
     blobUrlCallbackCaptor
       .getValue()
       .onFailure(new RuntimeException(errorMessage));
@@ -152,7 +164,8 @@ public class PDFPreviewWidgetTest {
     widget.configure("syn23", mockFileHandle);
 
     // no fetch is attempted
-    verify(mockJSNIUtils, never()).fetchAsBlobUrl(anyString(), any());
+    verify(mockJSNIUtils, never())
+      .fetchAsBlobUrl(anyString(), anyString(), any());
     // verify an error was shown, relating to the file size
     verify(mockView).showError(stringCaptor.capture());
     assertTrue(stringCaptor.getValue().contains(FRIENDLY_FILE_SIZE));

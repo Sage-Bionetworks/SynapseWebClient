@@ -27,8 +27,14 @@ public interface SynapseJSNIUtils {
 
   /**
    * Fetch the given URL and report back an object URL for the response body.
+   *
+   * @param contentType the type of the blob, used in place of the response's Content-Type
    */
-  public void fetchAsBlobUrl(String url, AsyncCallback<String> callback);
+  public void fetchAsBlobUrl(
+    String url,
+    String contentType,
+    AsyncCallback<String> callback
+  );
 
   public int randomNextInt();
 
